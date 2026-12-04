@@ -6,8 +6,16 @@
 <title>TUTUBOOM AI Studio</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#141a3b;--side:#0c1129;--card:#1e2652;--card2:#273066;--tx:#f4f6ff;--mu:#9aa6d6;--y:#ffc93c;--p:#9b6bff;--g:#3ddc97;--t:#2fd3e6;--r:#ff6b81;--ln:#34407f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+:root{--bg:#141a3b;--side:#0c1129;--card:#1e2652;--card2:#273066;--tx:#f4f6ff;--mu:#9aa6d6;--y:#ffc93c;--p:#9b6bff;--g:#3ddc97;--t:#2fd3e6;--r:#ff6b81;--ln:#34407f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+/* Tema DIA (claro). O tema é automático pelo relógio (6h–18h = dia; resto = noite) e pode ser fixado no menu. */
+:root[data-theme="day"]{color-scheme:light;--bg:#e9efff;--side:#ffffff;--card:#ffffff;--card2:#e2e9ff;--tx:#1d2444;--mu:#5b679a;--ln:#c7d1f0}
+:root[data-theme="day"] .note{background:#fff3cf;border-color:#e0b400}
+:root[data-theme="day"] .tag.pend{background:#fff0c2;color:#8a6400}
+:root[data-theme="day"] .tag.ok{background:#d7f3e5;color:#0b6e46}
+:root[data-theme="day"] .tag.bad{background:#ffdde3;color:#a32036}
+:root[data-theme="day"] .thumb{background:repeating-linear-gradient(45deg,#e4ebff,#e4ebff 8px,#d5dfff 8px,#d5dfff 16px)}
+:root[data-theme="day"] .bar,:root[data-theme="day"] .steps span,:root[data-theme="day"] .tabs button{background:#e2e9ff}
+body,.card,nav,input,textarea,select,.note,.tag,.thumb,.steps span,.tabs button{transition:background-color .35s,border-color .35s,color .35s}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Nunito,system-ui,sans-serif}
@@ -18,7 +26,7 @@ nav{width:220px;background:var(--side);padding:16px 12px;position:sticky;top:0;h
 .logo{font-family:'Baloo 2';font-weight:800;font-size:1.35rem;color:var(--y);padding:4px 10px 14px}
 .logo small{display:block;font-size:.7rem;color:var(--t);letter-spacing:.08em}
 nav button{background:none;border:0;color:var(--mu);text-align:left;padding:11px 12px;border-radius:12px;font:700 1rem Nunito;cursor:pointer}
-nav button.on,nav button:hover{background:var(--card);color:var(--tx)}
+nav button.on,nav button:hover{background:var(--card2);color:var(--tx)}
 main{flex:1;padding:24px;max-width:1100px;min-width:0}
 .card{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--ln)}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
@@ -67,6 +75,7 @@ main{padding:14px}.scene{grid-template-columns:1fr}h1{font-size:1.6rem}
 .auth p.err{color:var(--r);font-weight:700;min-height:1.4em;margin:8px 0 0}
 .who{font-size:.75rem;padding:6px 10px;word-break:break-all}
 </style>
+<script>/* Tema dia/noite aplicado ANTES da 1ª pintura, para não piscar. Regra: 6h–17h59 = dia; 18h–5h59 = noite. */try{var _t=localStorage.getItem('tb_theme')||'auto',_h=new Date().getHours();document.documentElement.dataset.theme=(_t==='day'||(_t==='auto'&&_h>=6&&_h<18))?'day':'night'}catch(e){document.documentElement.dataset.theme='night'}</script>
 </head>
 <body>
 <div id="auth" class="auth" hidden></div>
@@ -91,10 +100,16 @@ const OFFICIAL=[
 {id:'pipo',name:'Pipo',emoji:'🐼',color:'#e8e8f0',official:true,desc:'Panda preto e branco.',pers:'Simpático e amoroso',identity:'Pipo, a friendly black-and-white baby panda, sweet and loving'},
 {id:'nina',name:'Nina',emoji:'🐰',color:'#ffb6d1',official:true,desc:'Coelhinha branca com detalhes rosa e laço rosa.',pers:'Alegre e delicada',identity:'Nina, a cute white bunny with pink details and a pink bow, cheerful and gentle'}];
 const STYLES=['Animação 3D infantil colorida','Animação 3D infantil premium','Cartoon 3D colorido','Livro de histórias animado','Aquarela infantil','Animação de massinha','2D cartoon','Estilo personalizado'];
-const SERVICES=[['Texto e roteiro (modelo de IA)','Letras, história e storyboard'],['Geração de música','Áudio da música nova'],['Geração de imagem','Imagens-base das cenas'],['Geração de vídeo (imagem para vídeo)','Clipes animados'],['Renderização (FFmpeg / worker)','Montagem final em MP4'],['Armazenamento de arquivos','Supabase Storage'],['Banco de dados e login','Supabase Auth + Postgres']];
 const STAGES=['aguardando','roteiro','storyboard','geração de cenas','montagem','concluído','erro'];
 let S={chars:OFFICIAL.map(c=>({...c})),projects:[],prices:{img:0.04,vid:0.35,render:0.5,music:0.5},music:[],view:'dash',pid:null,tab:'Visão geral'};
 let W=null;
+
+/* ===== Tema dia/noite: automático pelo relógio (6h–18h = dia), com override manual ===== */
+let THEME=(()=>{try{return localStorage.getItem('tb_theme')||'auto'}catch(e){return'auto'}})();
+const themeLabel=()=>THEME==='auto'?'🌓 Auto':(document.documentElement.dataset.theme==='day'?'☀️ Dia':'🌙 Noite');
+function applyTheme(){const h=new Date().getHours();const m=THEME==='auto'?((h>=6&&h<18)?'day':'night'):THEME;if(document.documentElement.dataset.theme!==m)document.documentElement.dataset.theme=m}
+function cycleTheme(){THEME={auto:'day',day:'night',night:'auto'}[THEME];try{localStorage.setItem('tb_theme',THEME)}catch(e){}applyTheme();render();toast('Tema: '+(THEME==='auto'?'automático — dia das 6h às 18h, noite no resto':THEME==='day'?'sempre dia':'sempre noite'))}
+setInterval(applyTheme,60000);
 
 /* ===== Persistência: navegador (sempre) + conta do usuário (db) quando disponível ===== */
 let SB=null,USER=null;
@@ -112,21 +127,49 @@ const Store={ver:1,mode:'memória',t:null,localAt:0,warned:false,loaded:false,
 const save=()=>Store.save();
 function backup(){dl('tutuboom-backup.json',JSON.stringify(Store.snap(),null,2),'application/json')}
 function restore(el){const f=el.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!Array.isArray(x.projects))throw 0;if(!confirm('Substituir os dados atuais pelo backup?'))return;Store.apply(x);save();render();toast('Backup restaurado')}).catch(()=>toast('Arquivo de backup inválido'))}
-/* ===== Adaptadores de serviço: pontos de ligação para IAs reais =====
- Cada adaptador recebe o projeto (ou cena) e devolve {ok,data}. Para conectar, defina connected:true
- e troque run() por uma chamada a uma Edge Function (chaves de API ficam só no backend). */
+/* ===== Adaptadores de serviço (estratégia de CUSTO MÍNIMO) =====
+ Texto e imagem rodam em serviços GRATUITOS, sem chave de API no navegador:
+  - Texto: Pollinations (grátis) — usa o Claude quando disponível e a rede grátis como base.
+  - Imagem: Pollinations (grátis, gerada por URL — testada: devolve JPEG sem chave).
+ Música nova, vídeo e render exigem serviço pago ou worker. Para conectá-los, troque run()
+ por uma chamada a uma Supabase Edge Function (as chaves de API ficam só no backend). */
 const Adapters={
- letra:{label:'Geração de letra',connected:!!window.claude,run:async p=>askClaude(lyricPrompt(p)+'\nResponda apenas com a letra, sem comentários.')},
- roteiro:{label:'Geração de roteiro',connected:!!window.claude,run:async p=>askClaude(scriptPrompt(p)+'\nResponda apenas com o roteiro, sem comentários.')},
- storyboard:{label:'Detalhamento do storyboard',connected:!!window.claude,run:async(p,list)=>askClaude(storyboardPrompt(p,list))},
+ letra:{label:'Geração de letra',connected:true,run:async p=>aiText(lyricPrompt(p)+'\nResponda apenas com a letra, sem comentários.')},
+ roteiro:{label:'Geração de roteiro',connected:true,run:async p=>aiText(scriptPrompt(p)+'\nResponda apenas com o roteiro, sem comentários.')},
+ storyboard:{label:'Detalhamento do storyboard',connected:true,run:async(p,list)=>aiText(storyboardPrompt(p,list))},
  musica:{label:'Geração de música',connected:false,run:async p=>({ok:false})},
- imagem:{label:'Geração de imagem',connected:false,run:async(p,scene)=>({ok:false})},
+ imagem:{label:'Geração de imagem',connected:true,run:async(p,scene)=>genImgUrl(p,scene)},
  video:{label:'Geração de vídeo',connected:false,run:async(p,scene)=>({ok:false})},
  render:{label:'Renderização final',connected:false,run:async p=>({ok:false})}};
 /* Texto via capacidade 'sample' do artefato (Claude real; pede autorização na 1ª vez). */
 let SMP;async function askClaude(prompt){try{if(SMP===undefined)SMP=window.claude?await claude.use('sample'):null;if(!SMP)return{ok:false,reason:'indisponível'};const r=await SMP(prompt);return{ok:true,data:(r.text||'').trim()}}catch(e){return{ok:false,reason:e&&e.code||'erro'}}}
-async function useAdapter(k,p,extra){const a=Adapters[k];if(!a||!a.connected){toast((a?a.label:k)+': aguardando integração');return{ok:false,reason:'pendente'}}const r=await a.run(p,extra);if(!r.ok)toast(a.label+': IA indisponível ou não autorizada');return r}
-async function genText(k,b){const p=proj();b.disabled=true;toast('Gerando… pode levar alguns segundos');const r=await useAdapter(k,p);b.disabled=false;if(!r.ok||!r.data)return;const el=$(k==='letra'?'#ly':'#rt');if(el){el.value=r.data;toast('Pronto! Revise e clique em Salvar')}}
+/* Texto grátis via Pollinations (sem chave). GET em linha única (quebras de linha dão 404);
+   se der 503/429 espera ~12s e tenta de novo; POST como última reserva. Detecta limite diário. */
+async function askPollinations(prompt){
+ const one=prompt.replace(/\s+/g,' ');
+ const get=async()=>{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),60000);
+  const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(one)+'?model=openai&referrer=tutuboom-studio',{signal:ctl.signal});clearTimeout(t);
+  if(!r.ok)throw 0;const tx=(await r.text()).trim();
+  if(/free limit reached|invalid api key|unauthorized|rate limit/i.test(tx))throw 0;
+  if(tx)return{ok:true,data:tx};throw 0};
+ try{try{return await get()}catch(e){await new Promise(res=>setTimeout(res,12000));return await get()}}catch(e){}
+ try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),90000);
+  const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({model:'openai',referrer:'tutuboom-studio',messages:[{role:'system',content:'Você é um assistente criativo de videoclipes infantis. Responda em português do Brasil.'},{role:'user',content:prompt}]})});clearTimeout(t);
+  if(!r.ok)throw 0;const j=await r.json();const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+  if(c&&String(c).trim()&&!/free limit reached/i.test(String(c)))return{ok:true,data:String(c).trim()};throw 0}catch(e){return{ok:false}}}
+/* Cadeia de texto: Claude (se existir no ambiente) → Pollinations grátis. */
+async function aiText(prompt){const a=await askClaude(prompt);if(a.ok&&a.data)return a;const b=await askPollinations(prompt);if(b.ok&&b.data)return b;return{ok:false,reason:'indisponível'}}
+/* Imagem grátis via Pollinations: a própria URL é a imagem; só confirmamos que carrega antes de salvar. */
+async function genImgUrl(p,scene){const cs=(scene.chars||[]).map(id=>S.chars.find(c=>c.id===id)).filter(Boolean);
+ if(!scene.seed)scene.seed=Math.floor(Math.random()*1e6);
+ const f=(p&&p.format)||'16:9';const dim=f==='16:9'?[1280,720]:f==='9:16'?[720,1280]:[1024,1024];
+ const tod=scene.tod==='noite'?'night scene with moon and stars, cozy mood':'bright daytime scene';
+ const prompt=scene.prompt||[((p&&p.idea)||'cute mascots adventure'),cs.map(c=>c.identity).join('; '),tod,'consistent mascot design, child-friendly, no text'].filter(Boolean).join(', ');
+ const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+', '+encodeURIComponent(tod)+'?width='+dim[0]+'&height='+dim[1]+'&seed='+scene.seed+'&nologo=true&model=flux';
+ const ok=await new Promise(res=>{const im=new Image();let fin=false;im.onload=()=>{if(!fin){fin=true;res(true)}};im.onerror=()=>{if(!fin){fin=true;res(false)}};setTimeout(()=>{if(!fin){fin=true;res(false)}},90000);im.src=url});
+ return ok?{ok:true,data:url}:{ok:false}}
+async function useAdapter(k,p,extra){const a=Adapters[k];if(!a||!a.connected){toast((a?a.label:k)+': aguardando integração');return{ok:false,reason:'pendente'}}const r=await a.run(p,extra);if(!r.ok)toast(a.label+': a rede grátis está fora do ar ou bateu o limite do dia. Use o botão “Copiar pedido” enquanto isso.');return r}
+async function genText(k,b){const p=proj();b.disabled=true;toast('Gerando com IA grátis… pode levar 1–2 minutos (há limite diário na rede grátis)');const r=await useAdapter(k,p);b.disabled=false;if(!r.ok||!r.data)return;const el=$(k==='letra'?'#ly':'#rt');if(el){el.value=r.data;toast('Pronto! Revise e clique em Salvar')}}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
 function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado!'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado!')}catch(e){toast('Não foi possível copiar')}a.remove()})}
 function dl(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
@@ -135,7 +178,7 @@ const proj=()=>S.projects.find(p=>p.id===S.pid);
 function openProj(id,tab){const p=S.projects.find(x=>x.id===id);if(!p)return;S.pid=id;S.view='proj';S.tab=tab||(p.scenes.length?'Storyboard':!p.lyrics?'Letra':!p.script?'Roteiro':'Storyboard');render();scrollTo(0,0)}
 
 function nav(){const it=[['dash','Painel'],['new','Criar vídeo'],['chars','Personagens'],['music','Músicas'],['int','Integrações']];
-$('#nav').innerHTML='<div class="logo">TUTUBOOM<small>AI STUDIO</small></div>'+it.map(([k,l])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')+'<div id="stat" class="mu" style="font-size:.75rem;padding:10px"></div>'+(USER?'<div class="mu who">'+esc(USER.email)+'</div><button onclick="logout()">Sair</button>':'');Store.ui()}
+$('#nav').innerHTML='<div class="logo">TUTUBOOM<small>AI STUDIO</small></div>'+it.map(([k,l])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')+'<button onclick="cycleTheme()" title="Tema dia/noite: automático pelo horário (6h–18h = dia). Clique para alternar auto → dia → noite.">'+themeLabel()+'</button><div id="stat" class="mu" style="font-size:.75rem;padding:10px"></div>'+(USER?'<div class="mu who">'+esc(USER.email)+'</div><button onclick="logout()">Sair</button>':'');Store.ui()}
 
 function cost(p){const n=p.scenes.length,m={economico:.6,equilibrado:1,qualidade:1.6}[p.quality||'equilibrado'];
 const img=n*S.prices.img*m,vid=n*S.prices.vid*m,ren=S.prices.render,mus=p.musicMode==='nova'?S.prices.music:0;
@@ -150,10 +193,10 @@ return `<div class="row sp"><div><h1>Olá! Bora criar um vídeo?</h1><p class="m
 <div class="card"><h3>Projetos</h3><b style="font-size:2rem;color:var(--y)">${ps.length}</b></div>
 <div class="card"><h3>Personagens</h3><b style="font-size:2rem;color:var(--t)">${S.chars.length}</b></div>
 <div class="card"><h3>Vídeos concluídos</h3><b style="font-size:2rem;color:var(--g)">${ps.filter(p=>p.stage==='concluído').length}</b></div>
-<div class="card"><h3>Créditos</h3><span class="tag pend">Integração pendente</span><p class="mu" style="margin:6px 0 0">Conecte os serviços para ver o saldo.</p></div></div>
+<div class="card"><h3>Integrações</h3><span class="tag ok">Texto e imagem: grátis</span><p class="mu" style="margin:6px 0 0">Música nova, vídeo e render: pendentes.</p></div></div>
 <h2>Projetos recentes</h2>
 ${ps.length?`<div class="grid">${ps.slice().reverse().map(p=>`<div class="card"><h3>${esc(p.title)}</h3>
-<span class="tag ok">${stageOf(p)}</span> <span class="tag">${p.format}</span> <span class="tag pend">Imagens e vídeo: aguardando integração</span>
+<span class="tag ok">${stageOf(p)}</span> <span class="tag">${p.format}</span> <span class="tag ${p.scenes.some(s=>s.img)?'ok':'pend'}">${p.scenes.length?('Imagens grátis: '+p.scenes.filter(s=>s.img).length+'/'+p.scenes.length):'Imagens grátis no storyboard'}</span>
 <div class="bar" style="margin:12px 0"><i style="width:${prog(p)}%"></i></div>
 <div class="row"><button class="btn sm g" onclick="openProj('${p.id}')">Continuar</button><button class="btn sm p" onclick="openProj('${p.id}','Visão geral')">Editar</button><button class="btn sm" onclick="dup('${p.id}')">Duplicar</button><button class="btn sm r" onclick="del('${p.id}')">Excluir</button></div></div>`).join('')}</div>`
 :`<div class="card"><p>Nenhum projeto ainda. Clique em <b>Criar novo vídeo</b> para começar.</p></div>`}
@@ -174,7 +217,7 @@ function wiz(){if(!W)W=newW();const w=W,L=['Ideia','Música','Personagens','Esti
 let h=`<h1>Novo vídeo</h1><div class="steps">${L.map((l,i)=>`<span class="${w.step===i+1?'on':w.step>i+1?'done':''}">${i+1}. ${l}</span>`).join('')}</div><div class="card">`;
 if(w.step===1)h+=`<h2>Sobre o que será nosso próximo vídeo?</h2><div class="row">${IDEAS.map(i=>`<button class="btn sm" onclick="W.idea='${i}';render()">${i}</button>`).join('')}</div>
 <label for="idea">Ou escreva sua ideia livre</label><textarea id="idea" oninput="W.idea=this.value" placeholder="Ex.: Crie uma música infantil sobre dinossauros, com todos os personagens do TUTUBOOM, ensinando cores e fazendo uma aventura divertida.">${esc(w.idea)}</textarea><label for="tt">Título do vídeo (opcional)</label><input id="tt" value="${esc(w.title)}" oninput="W.title=this.value" placeholder="Se vazio, usamos a ideia">`;
-if(w.step===2)h+=`<h2>Como será a música?</h2><div class="grid">${[['nova','Criar música nova','A letra é criada aqui; o áudio depende de um serviço de música.'],['upload','Enviar música pronta','MP3, WAV ou outro formato.'],['biblioteca','Usar da biblioteca','Músicas já cadastradas.']].map(([k,t,d])=>`<div class="pick ${w.musicMode===k?'on':''}" onclick="W.musicMode='${k}';render()"><div><b>${t}</b><br><span class="mu">${d}</span></div></div>`).join('')}</div>
+if(w.step===2)h+=`<h2>Como será a música?</h2><div class="grid">${[['nova','Criar música nova','A letra é criada aqui de graça; o áudio em si precisa de um serviço pago.'],['upload','Enviar música pronta','MP3, WAV ou outro formato (grátis).'],['biblioteca','Usar da biblioteca','Músicas já cadastradas (grátis).']].map(([k,t,d])=>`<div class="pick ${w.musicMode===k?'on':''}" onclick="W.musicMode='${k}';render()"><div><b>${t}</b><br><span class="mu">${d}</span></div></div>`).join('')}</div>
 ${w.musicMode==='upload'?`<label for="au">Arquivo de áudio</label><input id="au" type="file" accept="audio/*" onchange="readAudio(this)">${w.audioName?`<p class="tag ok">${esc(w.audioName)} · ${fmt(w.duration)}</p>`:''}<p class="mu">Só o nome e a duração ficam salvos neste navegador. O arquivo em si vai para o Storage quando o backend estiver conectado.</p>`:''}
 ${w.musicMode==='biblioteca'?`<label>Escolha</label><select onchange="pickLib(this.value)"><option value="">Selecione…</option>${libs().map((m,i)=>`<option value="${i}">${esc(m.name)} (${fmt(m.dur)})</option>`).join('')}</select>${libs().length?'':'<p class="mu">A biblioteca está vazia. Cadastre músicas na aba Músicas.</p>'}`:''}
 <label for="dur">Duração da música (segundos)</label><input id="dur" type="number" min="15" max="600" value="${w.duration}" oninput="W.duration=+this.value"><label for="wl">Letra (opcional: cole agora ou depois)</label><textarea id="wl" oninput="W.lyrics=this.value">${esc(w.lyrics)}</textarea>`;
@@ -198,18 +241,18 @@ log(p,'Projeto criado');S.projects.push(p);save();W=null;go('proj',p.id)}
 const TABS=['Visão geral','Letra','Música','Personagens','Roteiro','Storyboard','Produção','Custos','Arquivos'];
 function projectView(){const p=proj();if(!p){go('dash');return''}
 const body={'Visão geral':()=>`<div class="card"><h3>Dados do projeto</h3><label for="e1">Título</label><input id="e1" value="${esc(p.title)}"><label for="e2">Tema / ideia</label><textarea id="e2" style="min-height:80px">${esc(p.idea)}</textarea><div class="grid"><div><label for="e3">Duração (segundos)</label><input id="e3" type="number" min="15" value="${p.duration}"></div><div><label for="e4">Formato</label><select id="e4">${['16:9','9:16','1:1'].map(f=>`<option ${f===p.format?'selected':''}>${f}</option>`).join('')}</select></div><div><label for="e5">Estilo</label><select id="e5">${STYLES.map(s=>`<option ${s===p.style?'selected':''}>${s}</option>`).join('')}</select></div></div><button class="btn g" style="margin-top:12px" onclick="saveInfo()">Salvar alterações</button></div>
-<h3 style="margin-top:16px">Linha do tempo</h3><div class="row">${STAGES.slice(0,6).map(s=>`<span class="tag ${s===stageOf(p)?'ok':''}">${s}</span>`).join('')}</div><div class="bar" style="margin-top:12px"><i style="width:${prog(p)}%"></i></div><p class="mu">Progresso global: ${prog(p)}%</p><p class="mu">Geração de cenas, montagem e entrega: aguardando integração. Nada disso avança sozinho.</p>
+<h3 style="margin-top:16px">Linha do tempo</h3><div class="row">${STAGES.slice(0,6).map(s=>`<span class="tag ${s===stageOf(p)?'ok':''}">${s}</span>`).join('')}</div><div class="bar" style="margin-top:12px"><i style="width:${prog(p)}%"></i></div><p class="mu">Progresso global: ${prog(p)}%</p><p class="mu">Letra, roteiro, storyboard e imagens das cenas: grátis e funcionando. Clipes animados, música nova e montagem final: ainda pendentes e nunca avançam sozinhos.</p>
 <h3>Histórico</h3>${(p.history||[]).slice().reverse().map(h=>`<div class="mu">${new Date(h.at).toLocaleString('pt-BR')} · ${esc(h.msg)}</div>`).join('')}`,
-'Letra':()=>`<div class="note"><b>Letra com IA:</b> “Gerar com IA” pede ao Claude (o navegador pede sua autorização na primeira vez). Revise e clique em Salvar letra. Se não estiver disponível, use “Copiar pedido de letra” em outro assistente.</div>
+'Letra':()=>`<div class="note"><b>Letra com IA (grátis):</b> “Gerar com IA” usa a rede de texto gratuita (Pollinations) e prefere o Claude quando disponível. Revise e clique em Salvar letra. Se a rede grátis falhar ou bater o limite diário, use “Copiar pedido de letra” em outro assistente.</div>
 <div class="row"><button class="btn sm p" onclick="copy(lyricPrompt(proj()))">Copiar pedido de letra</button><button class="btn sm" onclick="genText('letra',this)">Gerar com IA</button><button class="btn sm g" onclick="saveLyrics()">Salvar letra</button><button class="btn sm" onclick="dl('letra.txt',proj().lyrics||'')">Baixar letra</button></div>
 <label for="ly">Letra completa</label><textarea id="ly" style="min-height:300px" placeholder="Título, versos, refrão, ponte e final…">${esc(p.lyrics)}</textarea>`,
-'Música':()=>`<div class="card"><p><b>Origem:</b> ${{nova:'Música nova',upload:'Arquivo enviado',biblioteca:'Biblioteca'}[p.musicMode]}</p>${p.audioName?`<p>Arquivo: ${esc(p.audioName)} · ${fmt(p.duration)}</p>`:''}${p.musicMode==='nova'?'<span class="tag pend">Geração de áudio: integração pendente</span>':'<span class="tag ok">Áudio informado</span>'}</div>`,
+'Música':()=>`<div class="card"><p><b>Origem:</b> ${{nova:'Música nova',upload:'Arquivo enviado',biblioteca:'Biblioteca'}[p.musicMode]}</p>${p.audioName?`<p>Arquivo: ${esc(p.audioName)} · ${fmt(p.duration)}</p>`:''}${p.musicMode==='nova'?'<span class="tag pend">Música nova: requer serviço pago — upload e biblioteca são grátis</span>':'<span class="tag ok">Áudio informado (grátis)</span>'}</div>`,
 'Personagens':()=>`<p class="mu">Marque quem aparece neste vídeo.</p><div class="grid">${S.chars.map(c=>`<label class="pick ${p.chars.includes(c.id)?'on':''}"><input type="checkbox" ${p.chars.includes(c.id)?'checked':''} onchange="pc('${c.id}')"><span class="av" style="background:${c.color}">${c.emoji}</span><b>${esc(c.name)}</b></label>`).join('')}</div>`,
-'Roteiro':()=>`<div class="note"><b>Roteiro com IA:</b> “Gerar com IA” pede ao Claude (autorização na primeira vez). Revise e clique em Salvar roteiro. Se não estiver disponível, copie o pedido e use em outro assistente.</div><div class="row"><button class="btn sm p" onclick="copy(scriptPrompt(proj()))">Copiar pedido de roteiro</button><button class="btn sm" onclick="genText('roteiro',this)">Gerar com IA</button><button class="btn sm g" onclick="saveScript()">Salvar roteiro</button><button class="btn sm" onclick="dl('roteiro.txt',proj().script||'')">Baixar roteiro</button></div><label for="rt">Roteiro (começo, desenvolvimento e final)</label><textarea id="rt" style="min-height:300px">${esc(p.script)}</textarea>`,
+'Roteiro':()=>`<div class="note"><b>Roteiro com IA (grátis):</b> “Gerar com IA” usa a rede de texto gratuita (Pollinations) e prefere o Claude quando disponível. Revise e clique em Salvar roteiro. Se a rede grátis falhar ou bater o limite diário, copie o pedido e use em outro assistente.</div><div class="row"><button class="btn sm p" onclick="copy(scriptPrompt(proj()))">Copiar pedido de roteiro</button><button class="btn sm" onclick="genText('roteiro',this)">Gerar com IA</button><button class="btn sm g" onclick="saveScript()">Salvar roteiro</button><button class="btn sm" onclick="dl('roteiro.txt',proj().script||'')">Baixar roteiro</button></div><label for="rt">Roteiro (começo, desenvolvimento e final)</label><textarea id="rt" style="min-height:300px">${esc(p.script)}</textarea>`,
 'Storyboard':()=>sbView(p),
 'Produção':()=>prodView(p),
 'Custos':()=>costView(p),
-'Arquivos':()=>`<div class="row"><button class="btn" onclick="dl('projeto.json',JSON.stringify(proj(),null,2),'application/json')">Baixar projeto (JSON)</button><button class="btn" onclick="dl('letra.txt',proj().lyrics||'')">Baixar letra</button><button class="btn" onclick="dl('prompts-cenas.txt',proj().scenes.map(s=>'CENA '+s.n+' ('+fmt(s.start)+'–'+fmt(s.end)+')\\n'+s.prompt).join('\\n\\n'))" ${p.scenes.length?'':'disabled'}>Baixar prompts das cenas</button></div><p class="mu">Vídeo final: ainda não gerado.</p>`};
+'Arquivos':()=>`<div class="row"><button class="btn" onclick="dl('projeto.json',JSON.stringify(proj(),null,2),'application/json')">Baixar projeto (JSON)</button><button class="btn" onclick="dl('letra.txt',proj().lyrics||'')">Baixar letra</button><button class="btn" onclick="dl('prompts-cenas.txt',proj().scenes.map(s=>'CENA '+s.n+' ('+fmt(s.start)+'–'+fmt(s.end)+')\\n'+s.prompt).join('\\n\\n'))" ${p.scenes.length?'':'disabled'}>Baixar prompts das cenas</button><button class="btn" onclick="dl('imagens-cenas.txt',proj().scenes.filter(s=>s.img).map(s=>'Cena '+s.n+': '+s.img).join('\\n'))" ${p.scenes.some(s=>s.img)?'':'disabled'}>Baixar URLs das imagens</button></div><p class="mu">As imagens ficam nas URLs gratuitas do Pollinations (salve o arquivo no Storage quando conectar o backend). Vídeo final: ainda não gerado (requer serviço pago de vídeo).</p>`};
 return `<div class="row sp"><div><button class="btn sm" onclick="go('dash')">← Painel</button><h1 style="margin-top:10px">${esc(p.title)}</h1></div><div class="row"><span class="tag ok">${stageOf(p)}</span><button class="btn sm r" onclick="del('${p.id}')">Excluir</button></div></div>
 <div class="tabs">${TABS.map(t=>`<button class="${S.tab===t?'on':''}" onclick="S.tab='${t}';render()">${t}</button>`).join('')}</div>${body[S.tab]()}`}
 function storyboardPrompt(p,list){const nm=id=>(S.chars.find(c=>c.id===id)||{}).name;return `Você é diretor de storyboard de videoclipe infantil. Tema: ${p.idea}.\nRoteiro:\n${p.script||'(sem roteiro; crie uma história simples com começo, meio e fim)'}\nLetra:\n${p.lyrics||'(sem letra)'}\nCenas:\n${list.map(s=>`Cena ${s.n} (${fmt(s.start)}-${fmt(s.end)}) | personagens: ${s.chars.map(nm).join(', ')} | trecho: ${s.lyric||'-'}`).join('\n')}\nPara cada cena devolva um objeto com: n (número), desc (ação em português, 1 frase), action (a mesma ação em inglês para prompt de imagem, sem descrever a aparência dos personagens), camera (movimento de câmera, inglês, curto), emotion (emoção em português, 1 ou 2 palavras). Responda SOMENTE com um array JSON, sem texto extra nem markdown.`}
@@ -226,26 +269,32 @@ function buildScenes(){const p=proj();const n=p.nScenes>0?p.nScenes:Math.max(3,M
 const lines=(p.lyrics||'').split('\n').map(x=>x.trim()).filter(Boolean);const per=lines.length?Math.ceil(lines.length/n):0;
 const cs=p.chars.map(id=>S.chars.find(c=>c.id===id)).filter(Boolean);
 p.scenes=Array.from({length:n},(_,i)=>{const pc=cs.length>2?[cs[i%cs.length],cs[(i+1)%cs.length]]:cs;const lyr=per?lines.slice(i*per,(i+1)*per).join(' / '):'';
-return{id:uid(),n:i+1,start:Math.round(i*d),end:Math.round((i+1)*d),lyric:lyr,chars:pc.map(c=>c.id),desc:'',prompt:'',status:'aguardando integração',approved:false,rejected:false}});
+return{id:uid(),n:i+1,start:Math.round(i*d),end:Math.round((i+1)*d),lyric:lyr,chars:pc.map(c=>c.id),desc:'',prompt:'',status:'imagem grátis pendente',approved:false,rejected:false,tod:'dia'}});
 p.scenes.forEach(rebuild);p.stage='storyboard';log(p,'Storyboard criado com '+n+' cenas');save();render()}
 function rebuild(s){const p=proj();const cs=s.chars.map(id=>S.chars.find(c=>c.id===id)).filter(Boolean);
-s.prompt=`${p.style}, ${p.format} frame. Characters: ${cs.map(c=>c.identity).join('; ')}. Theme: ${p.idea}.${s.lyric?' Lyric moment: "'+s.lyric+'".':''}${(s.action||s.desc)?' Action: '+(s.action||s.desc)+'.':''}${s.cam?' Camera: '+s.cam+'.':''}${s.emo?' Mood: '+s.emo+'.':''} Bright, child-friendly, consistent mascot design, no text.`}
-function sbView(p){if(!p.scenes.length)return `<div class="card"><p>O storyboard divide a música em cenas com tempo, trecho da letra e personagens. Os prompts usam a ficha de identidade de cada mascote.</p>${p.lyrics?'':'<p class="mu">Dica: salve a letra primeiro para ligar cada cena ao seu trecho.</p>'}<button class="btn main" onclick="buildScenes()">Criar storyboard</button></div>`;
-return `${qaBox(p)}<div class="row" style="margin-bottom:12px"><button class="btn sm p" onclick="aiScenes(this)">Detalhar cenas com IA</button><button class="btn sm g" onclick="approveAll()">Aprovar todas</button><button class="btn sm" onclick="if(confirm('Refazer o storyboard?'))buildScenes()">Refazer</button><span class="mu">${p.scenes.filter(s=>s.approved).length}/${p.scenes.length} aprovadas</span></div>
-<div class="grid" style="grid-template-columns:1fr">${p.scenes.map((s,i)=>`<div class="card scene"><div class="thumb">Cena ${s.n}<br>imagem pendente</div><div>
-<div class="row sp"><b>Cena ${s.n} · ${fmt(s.start)}–${fmt(s.end)}</b><span class="tag ${s.approved?'ok':s.rejected?'bad':'pend'}">${s.approved?'aprovada':s.rejected?'rejeitada':s.status}</span></div>
+s.prompt=`${p.style}, ${p.format} frame. Characters: ${cs.map(c=>c.identity).join('; ')}. Theme: ${p.idea}.${s.lyric?' Lyric moment: "'+s.lyric+'".':''}${(s.action||s.desc)?' Action: '+(s.action||s.desc)+'.':''}${s.cam?' Camera: '+s.cam+'.':''}${s.emo?' Mood: '+s.emo+'.':''}${s.tod==='noite'?' Night scene with moon and stars, cozy mood.':' Bright daytime scene.'} Consistent cute mascot design, child-friendly, no text.`}
+function sbView(p){if(!p.scenes.length)return `<div class="card"><p>O storyboard divide a música em cenas com tempo, trecho da letra e personagens. Os prompts usam a ficha de identidade de cada mascote.</p><p class="mu">Depois de criar as cenas, gere as imagens de graça no botão “Gerar todas as imagens”. Cada cena pode ser ☀️ de dia ou 🌙 à noite.</p>${p.lyrics?'':'<p class="mu">Dica: salve a letra primeiro para ligar cada cena ao seu trecho.</p>'}<button class="btn main" onclick="buildScenes()">Criar storyboard</button></div>`;
+return `${qaBox(p)}<div class="row" style="margin-bottom:12px"><button class="btn sm p" onclick="aiScenes(this)">Detalhar cenas com IA</button><button class="btn sm" style="background:var(--y);color:#2a2000" onclick="genAllImgs(this)">🖼 Gerar todas as imagens (grátis)</button><button class="btn sm g" onclick="approveAll()">Aprovar todas</button><button class="btn sm" onclick="if(confirm('Refazer o storyboard?'))buildScenes()">Refazer</button><span class="mu">${p.scenes.filter(s=>s.approved).length}/${p.scenes.length} aprovadas · ${p.scenes.filter(s=>s.img).length}/${p.scenes.length} com imagem</span></div>
+<div class="grid" style="grid-template-columns:1fr">${p.scenes.map((s,i)=>`<div class="card scene"><div class="thumb">${s.img?`<a href="${esc(s.img)}" target="_blank" rel="noopener" title="Abrir imagem em tamanho real"><img src="${esc(s.img)}" alt="Imagem da cena ${s.n}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:12px;display:block"></a>`:`Cena ${s.n}<br>sem imagem ainda`}</div><div>
+<div class="row sp"><b>Cena ${s.n} · ${fmt(s.start)}–${fmt(s.end)}</b><span class="tag ${s.approved?'ok':s.rejected?'bad':'pend'}">${s.approved?'aprovada':s.rejected?'rejeitada':s.img?'imagem pronta':s.status}</span></div>
 <p class="mu" style="margin:4px 0">${s.lyric?esc(s.lyric):'Sem trecho de letra'}</p>${s.desc?`<p style="margin:4px 0">${esc(s.desc)}${s.cam?` <span class="mu">· câmera: ${esc(s.cam)}</span>`:''}${s.emo?` <span class="mu">· ${esc(s.emo)}</span>`:''}</p>`:''}
 <div class="row">${s.chars.map(id=>{const c=S.chars.find(x=>x.id===id);return c?`<span class="tag">${c.emoji} ${esc(c.name)}</span>`:''}).join('')}</div>
-<div class="row" style="margin-top:8px"><button class="btn sm g" onclick="sc(${i},'approved')">Aprovar</button><button class="btn sm r" onclick="sc(${i},'rejected')">Rejeitar</button><button class="btn sm" onclick="editSc(${i})">Editar</button><button class="btn sm" onclick="copy(proj().scenes[${i}].prompt)">Copiar prompt</button><button class="btn sm" onclick="mv(${i},-1)" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn sm" onclick="mv(${i},1)" ${i<p.scenes.length-1?'':'disabled'} aria-label="Descer">↓</button><button class="btn sm p" onclick="aiScenes(this,${i})">Refazer texto com IA</button><button class="btn sm" disabled title="Requer integração de imagem">Gerar imagem</button></div></div></div>`).join('')}</div>`}
+<div class="row" style="margin-top:8px"><button class="btn sm g" onclick="sc(${i},'approved')">Aprovar</button><button class="btn sm r" onclick="sc(${i},'rejected')">Rejeitar</button><button class="btn sm" onclick="editSc(${i})">Editar</button><button class="btn sm" onclick="copy(proj().scenes[${i}].prompt)">Copiar prompt</button><button class="btn sm" onclick="mv(${i},-1)" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn sm" onclick="mv(${i},1)" ${i<p.scenes.length-1?'':'disabled'} aria-label="Descer">↓</button><button class="btn sm p" onclick="aiScenes(this,${i})">Refazer texto com IA</button><button class="btn sm" style="background:var(--y);color:#2a2000" onclick="genImg(${i},this)">${s.img?'Trocar imagem':'Gerar imagem'}</button><select onchange="setTod(${i},this.value)" style="width:auto;padding:6px 10px;font-size:.9rem" aria-label="Período da cena"><option value="dia"${s.tod==='noite'?'':' selected'}>☀️ Dia</option><option value="noite"${s.tod==='noite'?' selected':''}>🌙 Noite</option></select></div></div></div>`).join('')}</div>`}
 function sc(i,k){const s=proj().scenes[i];s.approved=k==='approved'?!s.approved:false;s.rejected=k==='rejected'?!s.rejected:false;if(s.approved)s.rejected=false;save();render()}
 function approveAll(){const p=proj();p.scenes.forEach(s=>{s.approved=true;s.rejected=false});log(p,'Todas as cenas aprovadas');save();render()}
 function mv(i,d){const a=proj().scenes;[a[i],a[i+d]]=[a[i+d],a[i]];let t=0;const p=proj();const lens=a.map(s=>s.end-s.start);a.forEach((s,k)=>{s.n=k+1;s.start=t;t+=lens[k];s.end=t});save();render()}
 function editSc(i){const p=proj(),s=p.scenes[i];const d=prompt('Descreva a ação da cena:',s.desc);if(d===null)return;s.desc=d;s.action='';const l=prompt('Duração em segundos:',s.end-s.start);if(l&&+l>0){s.end=s.start+Math.round(+l)}rebuild(s);save();render()}
+function setTod(i,v){const p=proj();p.scenes[i].tod=v;rebuild(p.scenes[i]);log(p,'Cena '+(i+1)+(v==='noite'?' passa-se à noite':' passa-se de dia'));save();render();toast('Cena '+(i+1)+': '+(v==='noite'?'🌙 noite':'☀️ dia')+' no prompt')}
+async function genImg(i,b){const p=proj(),s=p.scenes[i];if(!s)return;if(s.img&&!confirm('Gerar uma nova imagem para a cena '+(i+1)+'?'))return;b&&(b.disabled=true);toast('Gerando imagem grátis da cena '+(i+1)+'… pode levar ~30s');if(s.img)s.seed=Math.floor(Math.random()*1e6);const r=await Adapters.imagem.run(p,s);b&&(b.disabled=false);if(!r.ok)return toast('Não consegui gerar agora (rede ou limite). Tente de novo em alguns segundos.');s.img=r.data;s.status='imagem pronta';log(p,'Imagem da cena '+(i+1)+' gerada de graça');save();render();toast('Imagem da cena '+(i+1)+' pronta!')}
+async function genAllImgs(b){const p=proj();if(!p.scenes.length)return;b.disabled=true;const pend=p.scenes.filter(s=>!s.img);if(!pend.length){b.disabled=false;return toast('Todas as cenas já têm imagem (use “Trocar imagem” para refazer uma)')}const antes=p.scenes.length-pend.length;let ok=0;
+for(let k=0;k<pend.length;k++){const s=pend[k];toast('Imagem grátis da cena '+s.n+' ('+(antes+k+1)+'/'+p.scenes.length+')… aguarde');const r=await Adapters.imagem.run(p,s);if(r.ok){s.img=r.data;ok++;save();render()}else{toast('Cena '+s.n+': falhou agora; seguindo para a próxima…')}if(k<pend.length-1)await new Promise(res=>setTimeout(res,4000))}
+b.disabled=false;log(p,ok+' imagens geradas de graça');render();toast(ok+' de '+pend.length+' imagens prontas!')}
 function prodView(p){const steps=['Letra aprovada','Música pronta','Storyboard criado','Custo aprovado','Imagens das cenas','Clipes animados','Montagem e render','Revisão de qualidade'];
-const done=[!!p.lyrics,p.musicMode==='nova'?false:!!(p.audioName||p.musicMode==='biblioteca'),p.scenes.length>0,p.approvedBudget,false,false,false,false];
-return `<div class="note"><b>Produção real depende de integrações.</b> As etapas de geração ficam bloqueadas até conectar imagem, vídeo e renderização. Nada é simulado aqui.</div>
-${steps.map((s,i)=>`<div class="row sp card" style="margin-bottom:8px;padding:12px"><span>${i+1}. ${s}</span><span class="tag ${done[i]?'ok':'pend'}">${done[i]?'pronto':i<4?'aguardando você':'integração pendente'}</span></div>`).join('')}
-<div class="card" style="margin:12px 0"><h3>Etapas de texto (IA real)</h3><p class="mu">Gera letra, roteiro, storyboard e detalhes das cenas em sequência, pulando o que já existe. Revise tudo depois.</p><button class="btn main" onclick="autoText(this)">Produzir etapas de texto</button></div><button class="btn" disabled style="margin-top:10px">Imagens, vídeo e render: aguardando integração</button>`}
+const imgOk=p.scenes.length>0&&p.scenes.every(s=>s.img);
+const done=[!!p.lyrics,p.musicMode==='nova'?false:!!(p.audioName||p.musicMode==='biblioteca'),p.scenes.length>0,p.approvedBudget,imgOk,false,false,false];
+return `<div class="note"><b>Custo mínimo:</b> letra, roteiro, storyboard e imagens das cenas são <b>grátis</b> e já funcionam aqui. Só clipes animados, música nova e render na nuvem exigem serviço pago (aba Integrações). Nada avança sem sua aprovação.</div>
+${steps.map((s,i)=>`<div class="row sp card" style="margin-bottom:8px;padding:12px"><span>${i+1}. ${s}</span><span class="tag ${done[i]?'ok':'pend'}">${done[i]?'pronto':i===4?'grátis — botão no Storyboard':i<4?'aguardando você':'integração paga pendente'}</span></div>`).join('')}
+<div class="card" style="margin:12px 0"><h3>Etapas de texto (IA grátis)</h3><p class="mu">Gera letra, roteiro, storyboard e detalhes das cenas em sequência, pulando o que já existe. Revise tudo depois.</p><button class="btn main" onclick="autoText(this)">Produzir etapas de texto</button></div><div class="row"><button class="btn" onclick="S.tab='Storyboard';render()">Gerar imagens das cenas (grátis)</button><button class="btn" disabled>Clipes animados, música nova e render: aguardando serviço pago</button></div>`}
 function costView(p){const c=cost(p);
 return `<div class="note">Valores por unidade são <b>estimativas editáveis</b> (aba Integrações), não preços oficiais. Nenhuma geração paga ocorre sem sua aprovação.</div>
 <div class="card tbl"><table><tr><td>Duração</td><td>${fmt(p.duration)}</td></tr><tr><td>Cenas</td><td>${c.n||'(crie o storyboard)'}</td></tr><tr><td>Imagens</td><td>${money(c.img)}</td></tr><tr><td>Animações</td><td>${money(c.vid)}</td></tr><tr><td>Renderização</td><td>${money(c.ren)}</td></tr><tr><td>Música</td><td>${money(c.mus)}</td></tr><tr><th>Total estimado</th><th style="color:var(--y)">${money(c.total)}</th></tr></table></div>
@@ -267,9 +316,18 @@ function addMusic(){const n=$('#mn').value.trim();if(!n)return toast('Informe o 
 function rmMusic(i){S.music.splice(i,1);save();render()}
 
 /* ---------- Integrações ---------- */
-function intView(){const P=S.prices;return `<h1>Integrações</h1><div class="note"><b>Banco e login (Supabase) estão ativos. Os serviços de IA ainda não.</b> Chaves de API nunca ficam no navegador. Para conectar, cada serviço precisa de um adaptador em Supabase Edge Functions (ou worker de renderização) que guarda a chave e é chamado por este app.</div>
-<div class="grid">${SERVICES.map(([n,d])=>`<div class="card"><h3>${n}</h3><p class="mu">${d}</p>${n.startsWith('Banco')?'<span class="tag '+(Store.mode==='conta'?'ok">Ativo (Supabase Auth + Postgres)':'pend">Login ativo; tabela de dados não respondeu')+'</span>':n.startsWith('Texto')?(window.claude?'<span class="tag ok">Ativo via Claude (letra, roteiro e storyboard)</span>':'<span class="tag pend">Integração pendente (use “Copiar pedido”)</span>'):'<span class="tag pend">Integração pendente</span>'}<p class="mu" style="font-size:.85rem">Créditos: indisponível</p><button class="btn sm" onclick="${n.startsWith('Banco')?'testDb()':'toast(\'Requer o backend conectado\')'}">Testar conexão</button></div>`).join('')}</div>
-<h2 style="margin-top:20px">Preços para estimativa (US$)</h2><div class="card"><div class="grid">${[['img','Por imagem'],['vid','Por clipe animado'],['render','Renderização final'],['music','Música nova']].map(([k,t])=>`<div><label for="p${k}">${t}</label><input id="p${k}" type="number" step="0.01" min="0" value="${P[k]}" onchange="S.prices.${k}=+this.value;save();toast('Preço atualizado')"></div>`).join('')}</div><p class="mu">Ajuste conforme o plano de cada serviço que você escolher.</p></div>`}
+function svcList(){return [['Texto e roteiro (IA)','Letra, história e storyboard das cenas','ok','Grátis: rede Pollinations, sem chave (prefere o Claude quando disponível)','testText(this)'],
+['Geração de imagem','Imagens-base das cenas','ok','Grátis: Pollinations, sem chave e sem cadastro (geradas por URL)','testImg(this)'],
+['Geração de música','Áudio da música nova','pend','Pendente: exige serviço pago. Enquanto isso, upload e biblioteca de músicas são grátis',''],
+['Geração de vídeo (imagem para vídeo)','Clipes animados','pend','Pendente: exige créditos/pagamento no serviço escolhido',''],
+['Renderização (FFmpeg / worker)','Montagem final em MP4','pend','Grátis se você renderizar com FFmpeg na sua própria máquina; pago em worker de nuvem',''],
+['Armazenamento de arquivos','Supabase Storage','pend','Plano grátis do Supabase; conectar quando for salvar áudio e imagens','toast(\'Requer o backend conectado\')'],
+['Banco de dados e login','Supabase Auth + Postgres',Store.mode==='conta'?'ok':'pend',Store.mode==='conta'?'Ativo: dados salvos na nuvem da sua conta':'Login ativo; a tabela studio_state ainda não respondeu (rode o SQL indicado)','testDb()']]}
+function intView(){const P=S.prices;return `<h1>Integrações</h1><div class="note"><b>Estratégia de custo mínimo:</b> textos e imagens já funcionam de graça, sem chave de API. Se um dia conectar serviços pagos, as chaves nunca ficam no navegador: ficam em Supabase Edge Functions. Só música nova, clipes animados e render na nuvem podem custar dinheiro.</div>
+<div class="grid">${svcList().map(([n,d,st,info,fn])=>`<div class="card"><h3>${n}</h3><p class="mu">${d}</p><span class="tag ${st}">${st==='ok'?'Grátis / ativo':'Pendente'}</span><p class="mu" style="font-size:.85rem">${info}</p>${fn?`<button class="btn sm" onclick="${fn}">Testar</button>`:''}</div>`).join('')}</div>
+<h2 style="margin-top:20px">Preços para estimativa (US$)</h2><div class="card"><div class="grid">${[['img','Por imagem'],['vid','Por clipe animado'],['render','Renderização final'],['music','Música nova']].map(([k,t])=>`<div><label for="p${k}">${t}</label><input id="p${k}" type="number" step="0.01" min="0" value="${P[k]}" onchange="S.prices.${k}=+this.value;save();toast('Preço atualizado')"></div>`).join('')}</div><p class="mu">Dica: como texto e imagem já são grátis, zere “Por imagem” para o custo estimado mostrar só o que você realmente pagará.</p></div>`}
+async function testText(b){b.disabled=true;toast('Testando o texto grátis…');const r=await aiText('Responda apenas com a palavra: OK');b.disabled=false;toast(r.ok&&r.data?'Texto grátis funcionando! Resposta: '+r.data.slice(0,40):'Texto grátis falhou agora. Tente de novo ou use “Copiar pedido”.')}
+async function testImg(b){b.disabled=true;toast('Testando a imagem grátis… (~20s)');const r=await Adapters.imagem.run({format:'16:9'},{chars:[],prompt:'a cute golden-yellow lion cub mascot, children book style',tod:'dia'});b.disabled=false;if(r.ok){window.open(r.data,'_blank');toast('Imagem grátis funcionando! Abri em nova aba.')}else toast('Imagem grátis falhou agora. Tente de novo.')}
 
 async function testDb(){try{const{error}=await SB.from('studio_state').select('user_id').limit(1);if(error)throw error;toast('Banco respondeu: conexão OK');if(!Store.loaded){await Store.connect();render()}}catch(e){toast('Falhou: '+(e.message||e))}}
 function render(){nav();$('#main').innerHTML={dash,new:wiz,chars:charsView,music:musicView,int:intView,proj:projectView}[S.view]()}
@@ -290,7 +348,7 @@ else{const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});
 catch(x){const m=String(x.message||x);e.textContent=/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Confirme seu e-mail antes de entrar.':/Invalid API key|apikey/i.test(m)?'Chave pública inválida.':m}}
 async function enter(u){USER=u;$('#auth').hidden=true;$('#app').hidden=false;S.view='dash';S.pid=null;await Store.connect();render()}
 async function logout(){try{await SB.auth.signOut()}catch(e){}USER=null;S.projects=[];S.music=[];S.chars=OFFICIAL.map(c=>({...c}));showAuth('')}
-(async function boot(){if(!window.supabase){document.body.innerHTML='<p style="padding:20px">Não foi possível carregar o Supabase. Verifique a conexão.</p>';return}
+(async function boot(){applyTheme();if(!window.supabase){document.body.innerHTML='<p style="padding:20px">Não foi possível carregar o Supabase. Verifique a conexão.</p>';return}
 if(ensureSB()){try{const{data}=await SB.auth.getSession();if(data.session)return enter(data.session.user)}catch(e){}}showAuth('')})();
 </script>
 </body>
