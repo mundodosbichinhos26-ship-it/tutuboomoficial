@@ -98,15 +98,16 @@ let W=null;
 
 /* ===== Persistência: navegador (sempre) + conta do usuário (db) quando disponível ===== */
 let SB=null,USER=null;
-const Store={ver:1,mode:'memória',t:null,localAt:0,warned:false,
+const Store={ver:1,mode:'memória',t:null,localAt:0,warned:false,loaded:false,
+ canLocal(){try{localStorage.setItem('tb_t','1');localStorage.removeItem('tb_t');return true}catch(e){return false}},
  key(){return 'tutuboom:'+(USER?USER.id:'anon')},
  snap(){return{v:this.ver,at:Date.now(),chars:S.chars,projects:S.projects,prices:S.prices,music:S.music}},
  apply(x){if(!x)return;if(Array.isArray(x.chars)&&x.chars.length)S.chars=x.chars;S.projects=Array.isArray(x.projects)?x.projects:[];if(x.prices)S.prices=x.prices;S.music=Array.isArray(x.music)?x.music:[]},
  local(){try{localStorage.setItem(this.key(),JSON.stringify(this.snap()));return true}catch(e){return false}},
  loadLocal(){try{const x=JSON.parse(localStorage.getItem(this.key())||'null');if(x){this.apply(x);return x.at||0}}catch(e){}return 0},
- save(){const ok=this.local();if(this.mode!=='conta')this.mode=ok?'navegador':'memória';if(SB&&USER){clearTimeout(this.t);this.t=setTimeout(()=>this.remote(),600)}this.ui()},
+ save(){const ok=this.local();if(this.mode!=='conta')this.mode=ok?'navegador':'memória';if(SB&&USER&&this.loaded){clearTimeout(this.t);this.t=setTimeout(()=>this.remote(),600)}this.ui()},
  async remote(){try{const sn=this.snap();const{error}=await SB.from('studio_state').upsert({user_id:USER.id,data:sn,updated_at:new Date().toISOString()});if(error)throw error;this.localAt=sn.at;this.mode='conta';this.warned=false}catch(e){this.mode=this.local()?'navegador':'memória';if(!this.warned){this.warned=true;toast('Não consegui salvar na nuvem. Dados mantidos neste navegador.')}}this.ui()},
- async connect(){this.localAt=this.loadLocal();try{const{data,error}=await SB.from('studio_state').select('data').eq('user_id',USER.id).maybeSingle();if(error)throw error;if(data&&data.data&&(data.data.at||0)>=this.localAt){this.apply(data.data);this.local();this.localAt=data.data.at||0;this.mode='conta'}else if(S.projects.length||S.music.length||this.localAt){await this.remote()}else{this.mode='conta'}}catch(e){this.mode=this.localAt?'navegador':'memória';toast('Não consegui ler a nuvem (veja o SQL de configuração).')}this.ui()},
+ async connect(){this.loaded=false;this.localAt=this.loadLocal();try{const{data,error}=await SB.from('studio_state').select('data').eq('user_id',USER.id).maybeSingle();if(error)throw error;this.loaded=true;if(data&&data.data&&(data.data.at||0)>=this.localAt){this.apply(data.data);this.local();this.localAt=data.data.at||0;this.mode='conta'}else if(S.projects.length||S.music.length||this.localAt){await this.remote()}else{this.mode='conta'}}catch(e){this.mode=this.canLocal()?'navegador':'memória';toast('Nuvem indisponível: rode o SQL tutuboom-studio-state.sql no Supabase.')}this.ui()},
  ui(){const e=$('#stat');if(e)e.textContent={conta:'Salvo na sua conta (nuvem)',navegador:'Salvo só neste navegador',memória:'Não salvo: armazenamento indisponível'}[this.mode]}};
 const save=()=>Store.save();
 function backup(){dl('tutuboom-backup.json',JSON.stringify(Store.snap(),null,2),'application/json')}
@@ -267,9 +268,10 @@ function rmMusic(i){S.music.splice(i,1);save();render()}
 
 /* ---------- Integrações ---------- */
 function intView(){const P=S.prices;return `<h1>Integrações</h1><div class="note"><b>Banco e login (Supabase) estão ativos. Os serviços de IA ainda não.</b> Chaves de API nunca ficam no navegador. Para conectar, cada serviço precisa de um adaptador em Supabase Edge Functions (ou worker de renderização) que guarda a chave e é chamado por este app.</div>
-<div class="grid">${SERVICES.map(([n,d])=>`<div class="card"><h3>${n}</h3><p class="mu">${d}</p>${n.startsWith('Texto')?(window.claude?'<span class="tag ok">Ativo via Claude (letra, roteiro e storyboard)</span>':'<span class="tag pend">Integração pendente (use “Copiar pedido”)</span>'):'<span class="tag pend">Integração pendente</span>'}<p class="mu" style="font-size:.85rem">Créditos: indisponível</p><button class="btn sm" onclick="toast('Requer o backend conectado')">Testar conexão</button></div>`).join('')}</div>
+<div class="grid">${SERVICES.map(([n,d])=>`<div class="card"><h3>${n}</h3><p class="mu">${d}</p>${n.startsWith('Banco')?'<span class="tag '+(Store.mode==='conta'?'ok">Ativo (Supabase Auth + Postgres)':'pend">Login ativo; tabela de dados não respondeu')+'</span>':n.startsWith('Texto')?(window.claude?'<span class="tag ok">Ativo via Claude (letra, roteiro e storyboard)</span>':'<span class="tag pend">Integração pendente (use “Copiar pedido”)</span>'):'<span class="tag pend">Integração pendente</span>'}<p class="mu" style="font-size:.85rem">Créditos: indisponível</p><button class="btn sm" onclick="${n.startsWith('Banco')?'testDb()':'toast(\'Requer o backend conectado\')'}">Testar conexão</button></div>`).join('')}</div>
 <h2 style="margin-top:20px">Preços para estimativa (US$)</h2><div class="card"><div class="grid">${[['img','Por imagem'],['vid','Por clipe animado'],['render','Renderização final'],['music','Música nova']].map(([k,t])=>`<div><label for="p${k}">${t}</label><input id="p${k}" type="number" step="0.01" min="0" value="${P[k]}" onchange="S.prices.${k}=+this.value;save();toast('Preço atualizado')"></div>`).join('')}</div><p class="mu">Ajuste conforme o plano de cada serviço que você escolher.</p></div>`}
 
+async function testDb(){try{const{error}=await SB.from('studio_state').select('user_id').limit(1);if(error)throw error;toast('Banco respondeu: conexão OK');if(!Store.loaded){await Store.connect();render()}}catch(e){toast('Falhou: '+(e.message||e))}}
 function render(){nav();$('#main').innerHTML={dash,new:wiz,chars:charsView,music:musicView,int:intView,proj:projectView}[S.view]()}
 
 
