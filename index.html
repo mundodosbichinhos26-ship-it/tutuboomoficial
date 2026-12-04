@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TUTUBOOM AI Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141a3b;--side:#0c1129;--card:#1e2652;--card2:#273066;--tx:#f4f6ff;--mu:#9aa6d6;--y:#ffc93c;--p:#9b6bff;--g:#3ddc97;--t:#2fd3e6;--r:#ff6b81;--ln:#34407f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Nunito,system-ui,sans-serif}
+h1,h2,h3{font-family:'Baloo 2',system-ui,sans-serif;margin:0 0 .4em;line-height:1.15}
+h1{font-size:2rem}h2{font-size:1.4rem}h3{font-size:1.1rem}
+.app{display:flex;min-height:100vh}
+nav{width:220px;background:var(--side);padding:16px 12px;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+.logo{font-family:'Baloo 2';font-weight:800;font-size:1.35rem;color:var(--y);padding:4px 10px 14px}
+.logo small{display:block;font-size:.7rem;color:var(--t);letter-spacing:.08em}
+nav button{background:none;border:0;color:var(--mu);text-align:left;padding:11px 12px;border-radius:12px;font:700 1rem Nunito;cursor:pointer}
+nav button.on,nav button:hover{background:var(--card);color:var(--tx)}
+main{flex:1;padding:24px;max-width:1100px;min-width:0}
+.card{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--ln)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+.btn{border:0;border-radius:14px;padding:12px 18px;font:800 1rem 'Baloo 2';cursor:pointer;background:var(--card2);color:var(--tx)}
+.btn.main{background:var(--y);color:#2a2000;font-size:1.2rem;padding:16px 26px;box-shadow:0 5px 0 #b8901a}
+.btn.p{background:var(--p)}.btn.g{background:var(--g);color:#06311f}.btn.r{background:var(--r);color:#3a0510}
+.btn.sm{padding:6px 12px;font-size:.9rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+input,textarea,select{width:100%;background:var(--side);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:11px;font:inherit}
+textarea{min-height:130px;resize:vertical}
+label{display:block;font-weight:700;margin:12px 0 5px}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.8rem;font-weight:700;background:var(--card2)}
+.tag.pend{background:#4a3a10;color:var(--y)}.tag.ok{background:#124a35;color:var(--g)}.tag.bad{background:#4a1220;color:var(--r)}
+.bar{height:10px;border-radius:9px;background:var(--side);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--t),var(--g))}
+.mu{color:var(--mu)}
+.av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:2.2rem;flex-shrink:0}
+.pick{display:flex;gap:10px;align-items:center;cursor:pointer;border:2px solid var(--ln);border-radius:16px;padding:10px}
+.pick.on{border-color:var(--y);background:var(--card2)}
+.pick input{width:auto}
+.steps{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.steps span{flex:1;min-width:90px;text-align:center;padding:8px;border-radius:12px;background:var(--side);font-weight:700;font-size:.85rem;color:var(--mu)}
+.steps span.on{background:var(--p);color:#fff}.steps span.done{background:#124a35;color:var(--g)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0;overflow-x:auto}
+.tabs button{border:0;border-radius:12px;padding:8px 14px;background:var(--side);color:var(--mu);font:700 .95rem Nunito;cursor:pointer}
+.tabs button.on{background:var(--t);color:#032a30}
+.scene{display:grid;grid-template-columns:110px 1fr;gap:14px}
+.thumb{aspect-ratio:16/9;border-radius:12px;background:repeating-linear-gradient(45deg,var(--side),var(--side) 8px,#10173a 8px,#10173a 16px);display:grid;place-items:center;font-size:.7rem;color:var(--mu);text-align:center;padding:4px}
+.note{background:#3a2f0c;border-left:5px solid var(--y);padding:12px 14px;border-radius:10px;margin:12px 0}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-bottom:1px solid var(--ln);text-align:left}
+.tbl{overflow-x:auto}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--g);color:#06311f;padding:10px 20px;border-radius:99px;font-weight:800;display:none;z-index:9}
+@media(max-width:760px){
+.app{flex-direction:column}
+nav{width:100%;height:auto;position:sticky;top:0;flex-direction:row;overflow-x:auto;padding:8px;z-index:5;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.logo{display:none}nav button{white-space:nowrap}
+main{padding:14px}.scene{grid-template-columns:1fr}h1{font-size:1.6rem}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const OFFICIAL=[
+{id:'leo',name:'Léo',emoji:'🦁',color:'#ffc93c',official:true,desc:'Leãozinho amarelo/dourado com juba laranja-avermelhada.',pers:'Alegre e corajoso',identity:'Léo, a cute golden-yellow lion cub with an orange-red mane, cheerful and brave'},
+{id:'bibi',name:'Bibi',emoji:'🐘',color:'#a9a6ff',official:true,desc:'Elefantinha azul-lavanda com orelhas rosadas.',pers:'Carinhosa e brincalhona',identity:'Bibi, a cute lavender-blue baby elephant with pink ears, affectionate and playful'},
+{id:'gigi',name:'Gigi',emoji:'🦒',color:'#ffd95e',official:true,desc:'Girafa amarela com manchas marrons.',pers:'Curiosa e divertida',identity:'Gigi, a cute yellow giraffe with brown spots, curious and fun'},
+{id:'tico',name:'Tico',emoji:'🐵',color:'#b57a4a',official:true,desc:'Macaquinho marrom com barriga bege.',pers:'Brincalhão e engraçado',identity:'Tico, a cute brown monkey with a beige belly, playful and funny'},
+{id:'pipo',name:'Pipo',emoji:'🐼',color:'#e8e8f0',official:true,desc:'Panda preto e branco.',pers:'Simpático e amoroso',identity:'Pipo, a friendly black-and-white baby panda, sweet and loving'},
+{id:'nina',name:'Nina',emoji:'🐰',color:'#ffb6d1',official:true,desc:'Coelhinha branca com detalhes rosa e laço rosa.',pers:'Alegre e delicada',identity:'Nina, a cute white bunny with pink details and a pink bow, cheerful and gentle'}];
+const STYLES=['Animação 3D infantil colorida','Animação 3D infantil premium','Cartoon 3D colorido','Livro de histórias animado','Aquarela infantil','Animação de massinha','2D cartoon','Estilo personalizado'];
+const SERVICES=[['Texto e roteiro (modelo de IA)','Letras, história e storyboard'],['Geração de música','Áudio da música nova'],['Geração de imagem','Imagens-base das cenas'],['Geração de vídeo (imagem para vídeo)','Clipes animados'],['Renderização (FFmpeg / worker)','Montagem final em MP4'],['Armazenamento de arquivos','Supabase Storage'],['Banco de dados e login','Supabase Auth + Postgres']];
+const STAGES=['aguardando','roteiro','storyboard','geração de cenas','montagem','concluído','erro'];
+let S={chars:OFFICIAL.map(c=>({...c})),projects:[],prices:{img:0.04,vid:0.35,render:0.5,music:0.5},music:[],view:'dash',pid:null,tab:'Visão geral'};
+let W=null;
+
+/* ===== Persistência: navegador (sempre) + conta do usuário (db) quando disponível ===== */
+const Store={ver:1,mode:'memória',db:null,t:null,localAt:0,
+ snap(){return{v:this.ver,at:Date.now(),chars:S.chars,projects:S.projects,prices:S.prices,music:S.music}},
+ apply(x){if(!x)return;if(Array.isArray(x.chars)&&x.chars.length)S.chars=x.chars;S.projects=Array.isArray(x.projects)?x.projects:[];if(x.prices)S.prices=x.prices;S.music=Array.isArray(x.music)?x.music:[]},
+ local(){try{localStorage.setItem('tutuboom',JSON.stringify(this.snap()));return true}catch(e){return false}},
+ loadLocal(){try{const x=JSON.parse(localStorage.getItem('tutuboom')||'null');if(x){this.apply(x);this.mode='navegador';return x.at||0}}catch(e){}return 0},
+ save(){const ok=this.local();if(this.mode!=='conta')this.mode=ok?'navegador':'memória';if(this.db){clearTimeout(this.t);this.t=setTimeout(()=>this.remote(),600)}this.ui()},
+ async remote(){try{await this.db.set(this.snap());this.mode='conta'}catch(e){this.mode=this.local()?'navegador':'memória'}this.ui()},
+ async connect(){try{if(!window.claude)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;this.db=db.doc('data/users/'+id+'/studio');const s=await this.db.get();if(s.exists){const r=s.data();if((r.at||0)>this.localAt){this.apply(r);this.local();render()}else await this.remote()}else if(S.projects.length||S.music.length)await this.remote();this.mode='conta';this.ui()}catch(e){}},
+ ui(){const e=$('#stat');if(e)e.textContent={conta:'Salvo na sua conta',navegador:'Salvo só neste navegador',memória:'Não salvo: armazenamento indisponível'}[this.mode]}};
+const save=()=>Store.save();
+function backup(){dl('tutuboom-backup.json',JSON.stringify(Store.snap(),null,2),'application/json')}
+function restore(el){const f=el.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!Array.isArray(x.projects))throw 0;if(!confirm('Substituir os dados atuais pelo backup?'))return;Store.apply(x);save();render();toast('Backup restaurado')}).catch(()=>toast('Arquivo de backup inválido'))}
+/* ===== Adaptadores de serviço: pontos de ligação para IAs reais =====
+ Cada adaptador recebe o projeto (ou cena) e devolve {ok,data}. Para conectar, defina connected:true
+ e troque run() por uma chamada a uma Edge Function (chaves de API ficam só no backend). */
+const Adapters={
+ letra:{label:'Geração de letra',connected:true,run:async p=>askClaude(lyricPrompt(p)+'\nResponda apenas com a letra, sem comentários.')},
+ roteiro:{label:'Geração de roteiro',connected:true,run:async p=>askClaude(scriptPrompt(p)+'\nResponda apenas com o roteiro, sem comentários.')},
+ storyboard:{label:'Detalhamento do storyboard',connected:true,run:async(p,list)=>askClaude(storyboardPrompt(p,list))},
+ musica:{label:'Geração de música',connected:false,run:async p=>({ok:false})},
+ imagem:{label:'Geração de imagem',connected:false,run:async(p,scene)=>({ok:false})},
+ video:{label:'Geração de vídeo',connected:false,run:async(p,scene)=>({ok:false})},
+ render:{label:'Renderização final',connected:false,run:async p=>({ok:false})}};
+/* Texto via capacidade 'sample' do artefato (Claude real; pede autorização na 1ª vez). */
+let SMP;async function askClaude(prompt){try{if(SMP===undefined)SMP=window.claude?await claude.use('sample'):null;if(!SMP)return{ok:false,reason:'indisponível'};const r=await SMP(prompt);return{ok:true,data:(r.text||'').trim()}}catch(e){return{ok:false,reason:e&&e.code||'erro'}}}
+async function useAdapter(k,p,extra){const a=Adapters[k];if(!a||!a.connected){toast((a?a.label:k)+': aguardando integração');return{ok:false,reason:'pendente'}}const r=await a.run(p,extra);if(!r.ok)toast(a.label+': IA indisponível ou não autorizada');return r}
+async function genText(k,b){const p=proj();b.disabled=true;toast('Gerando… pode levar alguns segundos');const r=await useAdapter(k,p);b.disabled=false;if(!r.ok||!r.data)return;const el=$(k==='letra'?'#ly':'#rt');if(el){el.value=r.data;toast('Pronto! Revise e clique em Salvar')}}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado!'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado!')}catch(e){toast('Não foi possível copiar')}a.remove()})}
+function dl(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+const go=(v,pid)=>{S.view=v;if(pid!==undefined)S.pid=pid;if(v==='proj')S.tab='Visão geral';render();scrollTo(0,0)};
+const proj=()=>S.projects.find(p=>p.id===S.pid);
+function openProj(id,tab){const p=S.projects.find(x=>x.id===id);if(!p)return;S.pid=id;S.view='proj';S.tab=tab||(p.scenes.length?'Storyboard':!p.lyrics?'Letra':!p.script?'Roteiro':'Storyboard');render();scrollTo(0,0)}
+
+function nav(){const it=[['dash','Painel'],['new','Criar vídeo'],['chars','Personagens'],['music','Músicas'],['int','Integrações']];
+$('#nav').innerHTML='<div class="logo">TUTUBOOM<small>AI STUDIO</small></div>'+it.map(([k,l])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')+'<div id="stat" class="mu" style="font-size:.75rem;padding:10px"></div>';Store.ui()}
+
+function cost(p){const n=p.scenes.length,m={economico:.6,equilibrado:1,qualidade:1.6}[p.quality||'equilibrado'];
+const img=n*S.prices.img*m,vid=n*S.prices.vid*m,ren=S.prices.render,mus=p.musicMode==='nova'?S.prices.music:0;
+return{n,img,vid,ren,mus,total:img+vid+ren+mus}}
+const money=v=>'US$ '+v.toFixed(2);
+
+/* ---------- Painel ---------- */
+function dash(){const ps=S.projects;
+return `<div class="row sp"><div><h1>Olá! Bora criar um vídeo?</h1><p class="mu">Digite uma ideia, escolha os personagens e o estúdio organiza a produção.</p></div>
+<button class="btn main" onclick="startWizard()">CRIAR NOVO VÍDEO</button></div>
+<div class="grid" style="margin:18px 0">
+<div class="card"><h3>Projetos</h3><b style="font-size:2rem;color:var(--y)">${ps.length}</b></div>
+<div class="card"><h3>Personagens</h3><b style="font-size:2rem;color:var(--t)">${S.chars.length}</b></div>
+<div class="card"><h3>Vídeos concluídos</h3><b style="font-size:2rem;color:var(--g)">${ps.filter(p=>p.stage==='concluído').length}</b></div>
+<div class="card"><h3>Créditos</h3><span class="tag pend">Integração pendente</span><p class="mu" style="margin:6px 0 0">Conecte os serviços para ver o saldo.</p></div></div>
+<h2>Projetos recentes</h2>
+${ps.length?`<div class="grid">${ps.slice().reverse().map(p=>`<div class="card"><h3>${esc(p.title)}</h3>
+<span class="tag ok">${stageOf(p)}</span> <span class="tag">${p.format}</span> <span class="tag pend">Imagens e vídeo: aguardando integração</span>
+<div class="bar" style="margin:12px 0"><i style="width:${prog(p)}%"></i></div>
+<div class="row"><button class="btn sm g" onclick="openProj('${p.id}')">Continuar</button><button class="btn sm p" onclick="openProj('${p.id}','Visão geral')">Editar</button><button class="btn sm" onclick="dup('${p.id}')">Duplicar</button><button class="btn sm r" onclick="del('${p.id}')">Excluir</button></div></div>`).join('')}</div>`
+:`<div class="card"><p>Nenhum projeto ainda. Clique em <b>Criar novo vídeo</b> para começar.</p></div>`}
+<h2 style="margin-top:22px">Histórico de produção</h2>
+<div class="card">${ps.flatMap(p=>(p.history||[]).map(h=>({...h,t:p.title}))).sort((a,b)=>b.at-a.at).slice(0,8).map(h=>`<div class="row sp" style="padding:4px 0"><span>${esc(h.t)}: ${esc(h.msg)}</span><span class="mu">${new Date(h.at).toLocaleString('pt-BR')}</span></div>`).join('')||'<span class="mu">Sem atividade ainda.</span>'}</div>
+<div class="row" style="margin-top:18px"><button class="btn sm" onclick="backup()">Baixar backup</button><label class="btn sm" style="margin:0;cursor:pointer">Restaurar backup<input type="file" accept=".json" hidden onchange="restore(this)"></label></div>`}
+function stageOf(p){return p.scenes.length?'storyboard':(p.script||p.lyrics)?'roteiro':'aguardando'}
+function prog(p){let s=0;if(p.lyrics)s+=20;if(p.audioName||p.musicMode==='biblioteca')s+=15;if(p.scenes.length)s+=25;const a=p.scenes.filter(x=>x.approved).length;if(p.scenes.length)s+=15*a/p.scenes.length;return Math.round(s)}
+function log(p,msg){(p.history=p.history||[]).push({at:Date.now(),msg})}
+function dup(id){const p=JSON.parse(JSON.stringify(S.projects.find(x=>x.id===id)));p.id=uid();p.title+=' (cópia)';p.history=[];log(p,'Projeto duplicado');S.projects.push(p);save();render();toast('Projeto duplicado')}
+function del(id){if(confirm('Excluir este projeto? Esta ação não pode ser desfeita.')){S.projects=S.projects.filter(p=>p.id!==id);if(S.pid===id)S.pid=null;S.view='dash';save();render();toast('Projeto excluído')}}
+
+/* ---------- Assistente ---------- */
+function startWizard(){W=newW();go('new')}
+function newW(){return {step:1,title:'',idea:'',musicMode:'nova',audioName:'',duration:120,chars:S.chars.filter(c=>c.official).map(c=>c.id),style:STYLES[0],format:'16:9',subs:false,title:true,logo:true,scenes:0,mode:'revisao',quality:'equilibrado',lyrics:''}}
+const IDEAS=['Dinossauros','Animais da fazenda','Cores','Números','Amizade','Higiene','Hora de dormir','Brincadeiras','Aventuras'];
+function wiz(){if(!W)W=newW();const w=W,L=['Ideia','Música','Personagens','Estilo','Vídeo'];
+let h=`<h1>Novo vídeo</h1><div class="steps">${L.map((l,i)=>`<span class="${w.step===i+1?'on':w.step>i+1?'done':''}">${i+1}. ${l}</span>`).join('')}</div><div class="card">`;
+if(w.step===1)h+=`<h2>Sobre o que será nosso próximo vídeo?</h2><div class="row">${IDEAS.map(i=>`<button class="btn sm" onclick="W.idea='${i}';render()">${i}</button>`).join('')}</div>
+<label for="idea">Ou escreva sua ideia livre</label><textarea id="idea" oninput="W.idea=this.value" placeholder="Ex.: Crie uma música infantil sobre dinossauros, com todos os personagens do TUTUBOOM, ensinando cores e fazendo uma aventura divertida.">${esc(w.idea)}</textarea><label for="tt">Título do vídeo (opcional)</label><input id="tt" value="${esc(w.title)}" oninput="W.title=this.value" placeholder="Se vazio, usamos a ideia">`;
+if(w.step===2)h+=`<h2>Como será a música?</h2><div class="grid">${[['nova','Criar música nova','A letra é criada aqui; o áudio depende de um serviço de música.'],['upload','Enviar música pronta','MP3, WAV ou outro formato.'],['biblioteca','Usar da biblioteca','Músicas já cadastradas.']].map(([k,t,d])=>`<div class="pick ${w.musicMode===k?'on':''}" onclick="W.musicMode='${k}';render()"><div><b>${t}</b><br><span class="mu">${d}</span></div></div>`).join('')}</div>
+${w.musicMode==='upload'?`<label for="au">Arquivo de áudio</label><input id="au" type="file" accept="audio/*" onchange="readAudio(this)">${w.audioName?`<p class="tag ok">${esc(w.audioName)} · ${fmt(w.duration)}</p>`:''}<p class="mu">Só o nome e a duração ficam salvos neste navegador. O arquivo em si vai para o Storage quando o backend estiver conectado.</p>`:''}
+${w.musicMode==='biblioteca'?`<label>Escolha</label><select onchange="pickLib(this.value)"><option value="">Selecione…</option>${libs().map((m,i)=>`<option value="${i}">${esc(m.name)} (${fmt(m.dur)})</option>`).join('')}</select>${libs().length?'':'<p class="mu">A biblioteca está vazia. Cadastre músicas na aba Músicas.</p>'}`:''}
+<label for="dur">Duração da música (segundos)</label><input id="dur" type="number" min="15" max="600" value="${w.duration}" oninput="W.duration=+this.value"><label for="wl">Letra (opcional: cole agora ou depois)</label><textarea id="wl" oninput="W.lyrics=this.value">${esc(w.lyrics)}</textarea>`;
+if(w.step===3)h+=`<h2>Quem aparece no vídeo?</h2><div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="W.chars=S.chars.map(c=>c.id);render()">Selecionar todos</button><button class="btn sm" onclick="W.chars=[];render()">Limpar</button></div><div class="grid">${S.chars.map(c=>`<label class="pick ${w.chars.includes(c.id)?'on':''}" style="margin:0"><input type="checkbox" ${w.chars.includes(c.id)?'checked':''} onchange="tgl('${c.id}')"><span class="av" style="background:${c.color}">${c.emoji}</span><span><b>${esc(c.name)}</b><br><span class="mu">${esc(c.pers)}</span></span></label>`).join('')}</div>`;
+if(w.step===4)h+=`<h2>Qual estilo visual?</h2><div class="grid">${STYLES.map(s=>`<div class="pick ${w.style===s?'on':''}" onclick="W.style='${s}';render()"><b>${s}</b></div>`).join('')}</div>`;
+if(w.step===5)h+=`<h2>Configuração do vídeo</h2><label>Formato</label><div class="row">${[['16:9','YouTube 16:9'],['9:16','Shorts/Reels 9:16'],['1:1','Quadrado 1:1']].map(([k,t])=>`<button class="btn sm ${w.format===k?'p':''}" onclick="W.format='${k}';render()">${t}</button>`).join('')}</div>
+<label>Modo</label><div class="row"><button class="btn sm ${w.mode==='revisao'?'p':''}" onclick="W.mode='revisao';render()">Revisão: eu aprovo cada etapa</button><button class="btn sm ${w.mode==='auto'?'p':''}" onclick="W.mode='auto';render()">Automático após aprovar o custo</button></div>
+<label>Orçamento</label><div class="row">${[['economico','Econômico'],['equilibrado','Equilibrado'],['qualidade','Qualidade']].map(([k,t])=>`<button class="btn sm ${w.quality===k?'p':''}" onclick="W.quality='${k}';render()">${t}</button>`).join('')}</div>
+<label for="ns">Número de cenas (0 = a IA escolhe)</label><input id="ns" type="number" min="0" max="60" value="${w.scenes}" oninput="W.scenes=+this.value">
+<div class="row" style="margin-top:12px">${[['subs','Legendas'],['title','Título na abertura'],['logo','Logo TUTUBOOM e encerramento']].map(([k,t])=>`<label class="pick ${w[k]?'on':''}" style="margin:0"><input type="checkbox" ${w[k]?'checked':''} onchange="W.${k}=this.checked;render()">${t}</label>`).join('')}</div>`;
+h+=`</div><div class="row sp" style="margin-top:16px"><button class="btn" ${w.step===1?'disabled':''} onclick="W.step--;render()">Voltar</button>${w.step<5?`<button class="btn p" onclick="nextStep()">Próximo</button>`:`<button class="btn main" onclick="finish()">CRIAR MEU VIDEO COMPLETO</button>`}</div>`;return h}
+function tgl(id){const i=W.chars.indexOf(id);i<0?W.chars.push(id):W.chars.splice(i,1);render()}
+function nextStep(){if(W.step===1&&!W.idea.trim())return toast('Escreva ou escolha uma ideia');if(W.step===3&&!W.chars.length)return toast('Escolha ao menos um personagem');W.step++;render()}
+function readAudio(el){const f=el.files[0];if(!f)return;W.audioName=f.name;const a=new Audio(URL.createObjectURL(f));a.onloadedmetadata=()=>{W.duration=Math.round(a.duration);render()};a.onerror=()=>{toast('Não consegui ler a duração; informe manualmente');render()}}
+function libs(){return S.music}
+function pickLib(i){const m=libs()[i];if(m){W.audioName=m.name;W.duration=m.dur;W.lyrics=m.lyrics||'';render()}}
+function finish(){const p={id:uid(),title:((W.title||'').trim()||W.idea.trim().slice(0,50)),idea:W.idea,musicMode:W.musicMode,audioName:W.audioName,duration:W.duration||120,chars:W.chars,style:W.style,format:W.format,subs:W.subs,titleCard:W.title,logo:W.logo,mode:W.mode,quality:W.quality,lyrics:W.lyrics,script:'',scenes:[],history:[],approvedBudget:false,nScenes:W.scenes,createdAt:Date.now()};
+log(p,'Projeto criado');S.projects.push(p);save();W=null;go('proj',p.id)}
+
+/* ---------- Projeto ---------- */
+const TABS=['Visão geral','Letra','Música','Personagens','Roteiro','Storyboard','Produção','Custos','Arquivos'];
+function projectView(){const p=proj();if(!p){go('dash');return''}
+const body={'Visão geral':()=>`<div class="card"><h3>Dados do projeto</h3><label for="e1">Título</label><input id="e1" value="${esc(p.title)}"><label for="e2">Tema / ideia</label><textarea id="e2" style="min-height:80px">${esc(p.idea)}</textarea><div class="grid"><div><label for="e3">Duração (segundos)</label><input id="e3" type="number" min="15" value="${p.duration}"></div><div><label for="e4">Formato</label><select id="e4">${['16:9','9:16','1:1'].map(f=>`<option ${f===p.format?'selected':''}>${f}</option>`).join('')}</select></div><div><label for="e5">Estilo</label><select id="e5">${STYLES.map(s=>`<option ${s===p.style?'selected':''}>${s}</option>`).join('')}</select></div></div><button class="btn g" style="margin-top:12px" onclick="saveInfo()">Salvar alterações</button></div>
+<h3 style="margin-top:16px">Linha do tempo</h3><div class="row">${STAGES.slice(0,6).map(s=>`<span class="tag ${s===stageOf(p)?'ok':''}">${s}</span>`).join('')}</div><div class="bar" style="margin-top:12px"><i style="width:${prog(p)}%"></i></div><p class="mu">Progresso global: ${prog(p)}%</p><p class="mu">Geração de cenas, montagem e entrega: aguardando integração. Nada disso avança sozinho.</p>
+<h3>Histórico</h3>${(p.history||[]).slice().reverse().map(h=>`<div class="mu">${new Date(h.at).toLocaleString('pt-BR')} · ${esc(h.msg)}</div>`).join('')}`,
+'Letra':()=>`<div class="note"><b>Letra com IA:</b> “Gerar com IA” pede ao Claude (o navegador pede sua autorização na primeira vez). Revise e clique em Salvar letra. Se não estiver disponível, use “Copiar pedido de letra” em outro assistente.</div>
+<div class="row"><button class="btn sm p" onclick="copy(lyricPrompt(proj()))">Copiar pedido de letra</button><button class="btn sm" onclick="genText('letra',this)">Gerar com IA</button><button class="btn sm g" onclick="saveLyrics()">Salvar letra</button><button class="btn sm" onclick="dl('letra.txt',proj().lyrics||'')">Baixar letra</button></div>
+<label for="ly">Letra completa</label><textarea id="ly" style="min-height:300px" placeholder="Título, versos, refrão, ponte e final…">${esc(p.lyrics)}</textarea>`,
+'Música':()=>`<div class="card"><p><b>Origem:</b> ${{nova:'Música nova',upload:'Arquivo enviado',biblioteca:'Biblioteca'}[p.musicMode]}</p>${p.audioName?`<p>Arquivo: ${esc(p.audioName)} · ${fmt(p.duration)}</p>`:''}${p.musicMode==='nova'?'<span class="tag pend">Geração de áudio: integração pendente</span>':'<span class="tag ok">Áudio informado</span>'}</div>`,
+'Personagens':()=>`<p class="mu">Marque quem aparece neste vídeo.</p><div class="grid">${S.chars.map(c=>`<label class="pick ${p.chars.includes(c.id)?'on':''}"><input type="checkbox" ${p.chars.includes(c.id)?'checked':''} onchange="pc('${c.id}')"><span class="av" style="background:${c.color}">${c.emoji}</span><b>${esc(c.name)}</b></label>`).join('')}</div>`,
+'Roteiro':()=>`<div class="note"><b>Roteiro com IA:</b> “Gerar com IA” pede ao Claude (autorização na primeira vez). Revise e clique em Salvar roteiro. Se não estiver disponível, copie o pedido e use em outro assistente.</div><div class="row"><button class="btn sm p" onclick="copy(scriptPrompt(proj()))">Copiar pedido de roteiro</button><button class="btn sm" onclick="genText('roteiro',this)">Gerar com IA</button><button class="btn sm g" onclick="saveScript()">Salvar roteiro</button><button class="btn sm" onclick="dl('roteiro.txt',proj().script||'')">Baixar roteiro</button></div><label for="rt">Roteiro (começo, desenvolvimento e final)</label><textarea id="rt" style="min-height:300px">${esc(p.script)}</textarea>`,
+'Storyboard':()=>sbView(p),
+'Produção':()=>prodView(p),
+'Custos':()=>costView(p),
+'Arquivos':()=>`<div class="row"><button class="btn" onclick="dl('projeto.json',JSON.stringify(proj(),null,2),'application/json')">Baixar projeto (JSON)</button><button class="btn" onclick="dl('letra.txt',proj().lyrics||'')">Baixar letra</button><button class="btn" onclick="dl('prompts-cenas.txt',proj().scenes.map(s=>'CENA '+s.n+' ('+fmt(s.start)+'–'+fmt(s.end)+')\\n'+s.prompt).join('\\n\\n'))" ${p.scenes.length?'':'disabled'}>Baixar prompts das cenas</button></div><p class="mu">Vídeo final: ainda não gerado.</p>`};
+return `<div class="row sp"><div><button class="btn sm" onclick="go('dash')">← Painel</button><h1 style="margin-top:10px">${esc(p.title)}</h1></div><div class="row"><span class="tag ok">${stageOf(p)}</span><button class="btn sm r" onclick="del('${p.id}')">Excluir</button></div></div>
+<div class="tabs">${TABS.map(t=>`<button class="${S.tab===t?'on':''}" onclick="S.tab='${t}';render()">${t}</button>`).join('')}</div>${body[S.tab]()}`}
+function storyboardPrompt(p,list){const nm=id=>(S.chars.find(c=>c.id===id)||{}).name;return `Você é diretor de storyboard de videoclipe infantil. Tema: ${p.idea}.\nRoteiro:\n${p.script||'(sem roteiro; crie uma história simples com começo, meio e fim)'}\nLetra:\n${p.lyrics||'(sem letra)'}\nCenas:\n${list.map(s=>`Cena ${s.n} (${fmt(s.start)}-${fmt(s.end)}) | personagens: ${s.chars.map(nm).join(', ')} | trecho: ${s.lyric||'-'}`).join('\n')}\nPara cada cena devolva um objeto com: n (número), desc (ação em português, 1 frase), action (a mesma ação em inglês para prompt de imagem, sem descrever a aparência dos personagens), camera (movimento de câmera, inglês, curto), emotion (emoção em português, 1 ou 2 palavras). Responda SOMENTE com um array JSON, sem texto extra nem markdown.`}
+async function aiScenes(b,only){const p=proj();if(!p||!p.scenes.length)return;b.disabled=true;toast('Detalhando cenas… aguarde');const list=only==null?p.scenes:[p.scenes[only]];const r=await useAdapter('storyboard',p,list);b.disabled=false;if(!r.ok)return;let arr;try{arr=JSON.parse(r.data.replace(/```json|```/g,'').trim())}catch(e){return toast('A IA não devolveu um formato válido. Tente de novo.')}if(!Array.isArray(arr))return toast('Resposta inválida da IA');arr.forEach(x=>{const s=list.find(z=>z.n===x.n);if(!s)return;s.desc=String(x.desc||'');s.action=String(x.action||'');s.cam=String(x.camera||'');s.emo=String(x.emotion||'');rebuild(s)});log(p,'Cenas detalhadas com IA');save();render();toast('Cenas atualizadas. Revise e aprove.')}
+async function autoText(b){const p=proj();b.disabled=true;if(!p.lyrics){toast('1/4 Gerando letra…');const r=await useAdapter('letra',p);if(!r.ok||!r.data){b.disabled=false;return}p.lyrics=r.data;log(p,'Letra gerada com IA');save()}if(!p.script){toast('2/4 Gerando roteiro…');const r=await useAdapter('roteiro',p);if(!r.ok||!r.data){b.disabled=false;return}p.script=r.data;log(p,'Roteiro gerado com IA');save()}if(!p.scenes.length){toast('3/4 Criando storyboard…');buildScenes()}toast('4/4 Detalhando cenas…');await aiScenes({disabled:false},null);b.disabled=false;S.tab='Storyboard';render()}
+function qaBox(p){const w=[];const tot=p.scenes.reduce((a,s)=>a+s.end-s.start,0);if(Math.abs(tot-p.duration)>2)w.push('A soma das cenas ('+fmt(tot)+') difere da música ('+fmt(p.duration)+').');const sem=p.scenes.filter(s=>!s.chars.length).map(s=>s.n);if(sem.length)w.push('Cenas sem personagem: '+sem.join(', ')+'.');const nl=p.scenes.filter(s=>!s.lyric).length;if(p.lyrics&&nl)w.push(nl+' cena(s) sem trecho de letra.');const seen={},rep=[];p.scenes.forEach(s=>{const k=s.action||s.desc;if(k){seen[k]?rep.push(s.n):seen[k]=1}});if(rep.length)w.push('Ações repetidas nas cenas: '+rep.join(', ')+'.');if(p.scenes.some(s=>!s.desc))w.push('Há cenas sem detalhamento (use “Detalhar cenas com IA”).');return `<div class="note"><b>Revisão automática (local):</b> ${w.length?'<br>'+w.map(esc).join('<br>'):'nenhum problema encontrado.'}</div>`}
+function saveInfo(){const p=proj();p.title=$('#e1').value.trim()||p.title;p.idea=$('#e2').value;p.duration=+$('#e3').value||p.duration;p.format=$('#e4').value;p.style=$('#e5').value;log(p,'Dados atualizados');save();render();toast('Alterações salvas')}
+function pc(id){const p=proj();const i=p.chars.indexOf(id);i<0?p.chars.push(id):p.chars.splice(i,1);save();render()}
+function saveScript(){const p=proj();p.script=$('#rt').value;log(p,'Roteiro salvo');save();toast('Roteiro salvo');render()}
+function scriptPrompt(p){return `Escreva um roteiro curto para um videoclipe infantil animado em português brasileiro.\nTema: ${p.idea}.\nPersonagens: ${p.chars.map(id=>S.chars.find(c=>c.id===id)?.name).join(', ')}.\nDuração: ${fmt(p.duration)}.\nLetra:\n${p.lyrics||'(ainda sem letra)'}\nEstruture em começo, desenvolvimento e final, com ações claras e simples para cada personagem.`}
+function saveLyrics(){const p=proj();p.lyrics=$('#ly').value;log(p,'Letra salva');save();toast('Letra salva');render()}
+function lyricPrompt(p){return `Escreva uma letra ORIGINAL de música infantil em português brasileiro sobre: ${p.idea}.\nPersonagens: ${p.chars.map(id=>S.chars.find(c=>c.id===id)?.name).join(', ')}.\nDuração aproximada: ${fmt(p.duration)}.\nEstrutura: título, versos, refrão curto e repetitivo, ponte e final. Linguagem simples, rimas naturais, tom educativo e divertido. Não imite artistas existentes.`}
+function buildScenes(){const p=proj();const n=p.nScenes>0?p.nScenes:Math.max(3,Math.ceil(p.duration/8));const d=p.duration/n;
+const lines=(p.lyrics||'').split('\n').map(x=>x.trim()).filter(Boolean);const per=lines.length?Math.ceil(lines.length/n):0;
+const cs=p.chars.map(id=>S.chars.find(c=>c.id===id)).filter(Boolean);
+p.scenes=Array.from({length:n},(_,i)=>{const pc=cs.length>2?[cs[i%cs.length],cs[(i+1)%cs.length]]:cs;const lyr=per?lines.slice(i*per,(i+1)*per).join(' / '):'';
+return{id:uid(),n:i+1,start:Math.round(i*d),end:Math.round((i+1)*d),lyric:lyr,chars:pc.map(c=>c.id),desc:'',prompt:'',status:'aguardando integração',approved:false,rejected:false}});
+p.scenes.forEach(rebuild);p.stage='storyboard';log(p,'Storyboard criado com '+n+' cenas');save();render()}
+function rebuild(s){const p=proj();const cs=s.chars.map(id=>S.chars.find(c=>c.id===id)).filter(Boolean);
+s.prompt=`${p.style}, ${p.format} frame. Characters: ${cs.map(c=>c.identity).join('; ')}. Theme: ${p.idea}.${s.lyric?' Lyric moment: "'+s.lyric+'".':''}${(s.action||s.desc)?' Action: '+(s.action||s.desc)+'.':''}${s.cam?' Camera: '+s.cam+'.':''}${s.emo?' Mood: '+s.emo+'.':''} Bright, child-friendly, consistent mascot design, no text.`}
+function sbView(p){if(!p.scenes.length)return `<div class="card"><p>O storyboard divide a música em cenas com tempo, trecho da letra e personagens. Os prompts usam a ficha de identidade de cada mascote.</p>${p.lyrics?'':'<p class="mu">Dica: salve a letra primeiro para ligar cada cena ao seu trecho.</p>'}<button class="btn main" onclick="buildScenes()">Criar storyboard</button></div>`;
+return `${qaBox(p)}<div class="row" style="margin-bottom:12px"><button class="btn sm p" onclick="aiScenes(this)">Detalhar cenas com IA</button><button class="btn sm g" onclick="approveAll()">Aprovar todas</button><button class="btn sm" onclick="if(confirm('Refazer o storyboard?'))buildScenes()">Refazer</button><span class="mu">${p.scenes.filter(s=>s.approved).length}/${p.scenes.length} aprovadas</span></div>
+<div class="grid" style="grid-template-columns:1fr">${p.scenes.map((s,i)=>`<div class="card scene"><div class="thumb">Cena ${s.n}<br>imagem pendente</div><div>
+<div class="row sp"><b>Cena ${s.n} · ${fmt(s.start)}–${fmt(s.end)}</b><span class="tag ${s.approved?'ok':s.rejected?'bad':'pend'}">${s.approved?'aprovada':s.rejected?'rejeitada':s.status}</span></div>
+<p class="mu" style="margin:4px 0">${s.lyric?esc(s.lyric):'Sem trecho de letra'}</p>${s.desc?`<p style="margin:4px 0">${esc(s.desc)}${s.cam?` <span class="mu">· câmera: ${esc(s.cam)}</span>`:''}${s.emo?` <span class="mu">· ${esc(s.emo)}</span>`:''}</p>`:''}
+<div class="row">${s.chars.map(id=>{const c=S.chars.find(x=>x.id===id);return c?`<span class="tag">${c.emoji} ${esc(c.name)}</span>`:''}).join('')}</div>
+<div class="row" style="margin-top:8px"><button class="btn sm g" onclick="sc(${i},'approved')">Aprovar</button><button class="btn sm r" onclick="sc(${i},'rejected')">Rejeitar</button><button class="btn sm" onclick="editSc(${i})">Editar</button><button class="btn sm" onclick="copy(proj().scenes[${i}].prompt)">Copiar prompt</button><button class="btn sm" onclick="mv(${i},-1)" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn sm" onclick="mv(${i},1)" ${i<p.scenes.length-1?'':'disabled'} aria-label="Descer">↓</button><button class="btn sm p" onclick="aiScenes(this,${i})">Refazer texto com IA</button><button class="btn sm" disabled title="Requer integração de imagem">Gerar imagem</button></div></div></div>`).join('')}</div>`}
+function sc(i,k){const s=proj().scenes[i];s.approved=k==='approved'?!s.approved:false;s.rejected=k==='rejected'?!s.rejected:false;if(s.approved)s.rejected=false;save();render()}
+function approveAll(){const p=proj();p.scenes.forEach(s=>{s.approved=true;s.rejected=false});log(p,'Todas as cenas aprovadas');save();render()}
+function mv(i,d){const a=proj().scenes;[a[i],a[i+d]]=[a[i+d],a[i]];let t=0;const p=proj();const lens=a.map(s=>s.end-s.start);a.forEach((s,k)=>{s.n=k+1;s.start=t;t+=lens[k];s.end=t});save();render()}
+function editSc(i){const p=proj(),s=p.scenes[i];const d=prompt('Descreva a ação da cena:',s.desc);if(d===null)return;s.desc=d;s.action='';const l=prompt('Duração em segundos:',s.end-s.start);if(l&&+l>0){s.end=s.start+Math.round(+l)}rebuild(s);save();render()}
+function prodView(p){const steps=['Letra aprovada','Música pronta','Storyboard criado','Custo aprovado','Imagens das cenas','Clipes animados','Montagem e render','Revisão de qualidade'];
+const done=[!!p.lyrics,p.musicMode==='nova'?false:!!(p.audioName||p.musicMode==='biblioteca'),p.scenes.length>0,p.approvedBudget,false,false,false,false];
+return `<div class="note"><b>Produção real depende de integrações.</b> As etapas de geração ficam bloqueadas até conectar imagem, vídeo e renderização. Nada é simulado aqui.</div>
+${steps.map((s,i)=>`<div class="row sp card" style="margin-bottom:8px;padding:12px"><span>${i+1}. ${s}</span><span class="tag ${done[i]?'ok':'pend'}">${done[i]?'pronto':i<4?'aguardando você':'integração pendente'}</span></div>`).join('')}
+<div class="card" style="margin:12px 0"><h3>Etapas de texto (IA real)</h3><p class="mu">Gera letra, roteiro, storyboard e detalhes das cenas em sequência, pulando o que já existe. Revise tudo depois.</p><button class="btn main" onclick="autoText(this)">Produzir etapas de texto</button></div><button class="btn" disabled style="margin-top:10px">Imagens, vídeo e render: aguardando integração</button>`}
+function costView(p){const c=cost(p);
+return `<div class="note">Valores por unidade são <b>estimativas editáveis</b> (aba Integrações), não preços oficiais. Nenhuma geração paga ocorre sem sua aprovação.</div>
+<div class="card tbl"><table><tr><td>Duração</td><td>${fmt(p.duration)}</td></tr><tr><td>Cenas</td><td>${c.n||'(crie o storyboard)'}</td></tr><tr><td>Imagens</td><td>${money(c.img)}</td></tr><tr><td>Animações</td><td>${money(c.vid)}</td></tr><tr><td>Renderização</td><td>${money(c.ren)}</td></tr><tr><td>Música</td><td>${money(c.mus)}</td></tr><tr><th>Total estimado</th><th style="color:var(--y)">${money(c.total)}</th></tr></table></div>
+<label class="pick ${p.approvedBudget?'on':''}" style="margin-top:12px"><input type="checkbox" ${p.approvedBudget?'checked':''} ${c.n?'':'disabled'} onchange="proj().approvedBudget=this.checked;log(proj(),this.checked?'Orçamento aprovado':'Aprovação removida');save();render()">Aprovo o custo total estimado de ${money(c.total)}</label>`}
+
+/* ---------- Personagens ---------- */
+function charsView(){return `<div class="row sp"><h1>Biblioteca de personagens</h1><button class="btn p" onclick="editChar()">+ Novo personagem</button></div><div class="grid">${S.chars.map(c=>`<div class="card"><div class="row"><span class="av" style="background:${c.color}">${c.emoji}</span><div><h3 style="margin:0">${esc(c.name)}</h3>${c.official?'<span class="tag ok">oficial</span>':'<span class="tag">personalizado</span>'}</div></div>
+<p>${esc(c.desc)}</p><p class="mu">${esc(c.pers)}</p><p class="mu" style="font-size:.85rem">Identidade: ${esc(c.identity)}</p>${(c.refs||[]).length?`<p class="tag ok">${c.refs.length} referência(s)</p>`:''}
+<div class="row"><button class="btn sm" onclick="editChar('${c.id}')">Editar</button><label class="btn sm" style="margin:0;cursor:pointer">+ Referência<input type="file" accept="image/*" hidden onchange="addRef('${c.id}',this)"></label></div></div>`).join('')}</div>`}
+function editChar(id){const c=S.chars.find(x=>x.id===id)||{id:uid(),name:'',emoji:'⭐',color:'#9b6bff',desc:'',pers:'',identity:'',official:false,isNew:true};
+const name=prompt('Nome:',c.name);if(name===null)return;c.name=name;c.desc=prompt('Descrição visual:',c.desc)??c.desc;c.pers=prompt('Personalidade:',c.pers)??c.pers;c.identity=prompt('Prompt fixo de identidade (em inglês, para a IA):',c.identity||c.name+', '+c.desc)??c.identity;
+if(c.isNew){delete c.isNew;S.chars.push(c)}save();render()}
+function addRef(id,el){const f=el.files[0];if(!f)return;const c=S.chars.find(x=>x.id===id);(c.refs=c.refs||[]).push(f.name);save();render();toast('Referência registrada. O arquivo vai ao Storage quando o backend estiver conectado.')}
+
+/* ---------- Músicas ---------- */
+function musicView(){const L=libs();return `<h1>Biblioteca de músicas</h1><div class="card"><label for="mn">Nome</label><input id="mn"><label for="md">Duração (segundos)</label><input id="md" type="number" value="120"><label for="ml">Letra (opcional)</label><textarea id="ml"></textarea><button class="btn p" style="margin-top:10px" onclick="addMusic()">Adicionar à biblioteca</button></div>
+<h2 style="margin-top:18px">Cadastradas</h2>${L.length?L.map((m,i)=>`<div class="card row sp" style="margin-bottom:8px"><span><b>${esc(m.name)}</b> <span class="mu">${fmt(m.dur)}</span></span><button class="btn sm r" onclick="rmMusic(${i})">Remover</button></div>`).join(''):'<p class="mu">Nenhuma música ainda.</p>'}`}
+function addMusic(){const n=$('#mn').value.trim();if(!n)return toast('Informe o nome');S.music.push({name:n,dur:+$('#md').value||120,lyrics:$('#ml').value});save();render()}
+function rmMusic(i){S.music.splice(i,1);save();render()}
+
+/* ---------- Integrações ---------- */
+function intView(){const P=S.prices;return `<h1>Integrações</h1><div class="note"><b>Nenhum serviço está conectado.</b> Chaves de API nunca ficam no navegador. Para conectar, cada serviço precisa de um adaptador em Supabase Edge Functions (ou worker de renderização) que guarda a chave e é chamado por este app.</div>
+<div class="grid">${SERVICES.map(([n,d])=>`<div class="card"><h3>${n}</h3><p class="mu">${d}</p>${n.startsWith('Texto')?'<span class="tag ok">Ativo via Claude (letra, roteiro e storyboard)</span>':'<span class="tag pend">Integração pendente</span>'}<p class="mu" style="font-size:.85rem">Créditos: indisponível</p><button class="btn sm" onclick="toast('Requer o backend conectado')">Testar conexão</button></div>`).join('')}</div>
+<h2 style="margin-top:20px">Preços para estimativa (US$)</h2><div class="card"><div class="grid">${[['img','Por imagem'],['vid','Por clipe animado'],['render','Renderização final'],['music','Música nova']].map(([k,t])=>`<div><label for="p${k}">${t}</label><input id="p${k}" type="number" step="0.01" min="0" value="${P[k]}" onchange="S.prices.${k}=+this.value;save();toast('Preço atualizado')"></div>`).join('')}</div><p class="mu">Ajuste conforme o plano de cada serviço que você escolher.</p></div>`}
+
+function render(){nav();$('#main').innerHTML={dash,new:wiz,chars:charsView,music:musicView,int:intView,proj:projectView}[S.view]()}
+Store.localAt=Store.loadLocal();if(!S.music.length){try{S.music=JSON.parse(localStorage.getItem('tb_lib')||'[]')}catch(e){}}
+render();Store.connect();
+</script>
+</body>
+</html>
