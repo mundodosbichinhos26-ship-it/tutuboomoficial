@@ -140,7 +140,7 @@ const Adapters={
  musica:{label:'Geração de música',connected:false,run:async p=>({ok:false})},
  imagem:{label:'Geração de imagem',connected:true,run:async(p,scene)=>genImgUrl(p,scene)},
  video:{label:'Geração de vídeo',connected:false,run:async(p,scene)=>({ok:false})},
- render:{label:'Renderização final',connected:false,run:async p=>({ok:false})}};
+ render:{label:'Renderização final',connected:true,run:async(p,o)=>renderCore(p,o||{})}};
 /* Texto via capacidade 'sample' do artefato (Claude real; pede autorização na 1ª vez). */
 let SMP;async function askClaude(prompt){try{if(SMP===undefined)SMP=window.claude?await claude.use('sample'):null;if(!SMP)return{ok:false,reason:'indisponível'};const r=await SMP(prompt);return{ok:true,data:(r.text||'').trim()}}catch(e){return{ok:false,reason:e&&e.code||'erro'}}}
 /* Texto grátis via Pollinations (sem chave). GET em linha única (quebras de linha dão 404);
@@ -211,12 +211,12 @@ function del(id){if(confirm('Excluir este projeto? Esta ação não pode ser des
 
 /* ---------- Assistente ---------- */
 function startWizard(){W=newW();go('new')}
-function newW(){return {step:1,title:'',idea:'',musicMode:'nova',audioName:'',duration:120,chars:S.chars.filter(c=>c.official).map(c=>c.id),style:STYLES[0],format:'16:9',subs:false,title:true,logo:true,scenes:0,mode:'revisao',quality:'equilibrado',lyrics:''}}
+function newW(){return {step:1,ptitle:'',idea:'',musicMode:'nova',audioName:'',duration:120,chars:S.chars.filter(c=>c.official).map(c=>c.id),style:STYLES[0],format:'16:9',subs:false,title:true,logo:true,scenes:0,mode:'revisao',quality:'equilibrado',lyrics:''}}
 const IDEAS=['Dinossauros','Animais da fazenda','Cores','Números','Amizade','Higiene','Hora de dormir','Brincadeiras','Aventuras'];
 function wiz(){if(!W)W=newW();const w=W,L=['Ideia','Música','Personagens','Estilo','Vídeo'];
 let h=`<h1>Novo vídeo</h1><div class="steps">${L.map((l,i)=>`<span class="${w.step===i+1?'on':w.step>i+1?'done':''}">${i+1}. ${l}</span>`).join('')}</div><div class="card">`;
 if(w.step===1)h+=`<h2>Sobre o que será nosso próximo vídeo?</h2><div class="row">${IDEAS.map(i=>`<button class="btn sm" onclick="W.idea='${i}';render()">${i}</button>`).join('')}</div>
-<label for="idea">Ou escreva sua ideia livre</label><textarea id="idea" oninput="W.idea=this.value" placeholder="Ex.: Crie uma música infantil sobre dinossauros, com todos os personagens do TUTUBOOM, ensinando cores e fazendo uma aventura divertida.">${esc(w.idea)}</textarea><label for="tt">Título do vídeo (opcional)</label><input id="tt" value="${esc(w.title)}" oninput="W.title=this.value" placeholder="Se vazio, usamos a ideia">`;
+<label for="idea">Ou escreva sua ideia livre</label><textarea id="idea" oninput="W.idea=this.value" placeholder="Ex.: Crie uma música infantil sobre dinossauros, com todos os personagens do TUTUBOOM, ensinando cores e fazendo uma aventura divertida.">${esc(w.idea)}</textarea><label for="tt">Título do vídeo (opcional)</label><input id="tt" value="${esc(w.ptitle)}" oninput="W.ptitle=this.value" placeholder="Se vazio, usamos a ideia">`;
 if(w.step===2)h+=`<h2>Como será a música?</h2><div class="grid">${[['nova','Criar música nova','A letra é criada aqui de graça; o áudio em si precisa de um serviço pago.'],['upload','Enviar música pronta','MP3, WAV ou outro formato (grátis).'],['biblioteca','Usar da biblioteca','Músicas já cadastradas (grátis).']].map(([k,t,d])=>`<div class="pick ${w.musicMode===k?'on':''}" onclick="W.musicMode='${k}';render()"><div><b>${t}</b><br><span class="mu">${d}</span></div></div>`).join('')}</div>
 ${w.musicMode==='upload'?`<label for="au">Arquivo de áudio</label><input id="au" type="file" accept="audio/*" onchange="readAudio(this)">${w.audioName?`<p class="tag ok">${esc(w.audioName)} · ${fmt(w.duration)}</p>`:''}<p class="mu">Só o nome e a duração ficam salvos neste navegador. O arquivo em si vai para o Storage quando o backend estiver conectado.</p>`:''}
 ${w.musicMode==='biblioteca'?`<label>Escolha</label><select onchange="pickLib(this.value)"><option value="">Selecione…</option>${libs().map((m,i)=>`<option value="${i}">${esc(m.name)} (${fmt(m.dur)})</option>`).join('')}</select>${libs().length?'':'<p class="mu">A biblioteca está vazia. Cadastre músicas na aba Músicas.</p>'}`:''}
@@ -234,7 +234,7 @@ function nextStep(){if(W.step===1&&!W.idea.trim())return toast('Escreva ou escol
 function readAudio(el){const f=el.files[0];if(!f)return;W.audioName=f.name;const a=new Audio(URL.createObjectURL(f));a.onloadedmetadata=()=>{W.duration=Math.round(a.duration);render()};a.onerror=()=>{toast('Não consegui ler a duração; informe manualmente');render()}}
 function libs(){return S.music}
 function pickLib(i){const m=libs()[i];if(m){W.audioName=m.name;W.duration=m.dur;W.lyrics=m.lyrics||'';render()}}
-function finish(){const p={id:uid(),title:((W.title||'').trim()||W.idea.trim().slice(0,50)),idea:W.idea,musicMode:W.musicMode,audioName:W.audioName,duration:W.duration||120,chars:W.chars,style:W.style,format:W.format,subs:W.subs,titleCard:W.title,logo:W.logo,mode:W.mode,quality:W.quality,lyrics:W.lyrics,script:'',scenes:[],history:[],approvedBudget:false,nScenes:W.scenes,createdAt:Date.now()};
+function finish(){const p={id:uid(),title:((W.ptitle||'').trim()||W.idea.trim().slice(0,50)),idea:W.idea,musicMode:W.musicMode,audioName:W.audioName,duration:W.duration||120,chars:W.chars,style:W.style,format:W.format,subs:W.subs,titleCard:W.title,logo:W.logo,mode:W.mode,quality:W.quality,lyrics:W.lyrics,script:'',scenes:[],history:[],approvedBudget:false,nScenes:W.scenes,createdAt:Date.now()};
 log(p,'Projeto criado');S.projects.push(p);save();W=null;go('proj',p.id)}
 
 /* ---------- Projeto ---------- */
@@ -285,16 +285,68 @@ function approveAll(){const p=proj();p.scenes.forEach(s=>{s.approved=true;s.reje
 function mv(i,d){const a=proj().scenes;[a[i],a[i+d]]=[a[i+d],a[i]];let t=0;const p=proj();const lens=a.map(s=>s.end-s.start);a.forEach((s,k)=>{s.n=k+1;s.start=t;t+=lens[k];s.end=t});save();render()}
 function editSc(i){const p=proj(),s=p.scenes[i];const d=prompt('Descreva a ação da cena:',s.desc);if(d===null)return;s.desc=d;s.action='';const l=prompt('Duração em segundos:',s.end-s.start);if(l&&+l>0){s.end=s.start+Math.round(+l)}rebuild(s);save();render()}
 function setTod(i,v){const p=proj();p.scenes[i].tod=v;rebuild(p.scenes[i]);log(p,'Cena '+(i+1)+(v==='noite'?' passa-se à noite':' passa-se de dia'));save();render();toast('Cena '+(i+1)+': '+(v==='noite'?'🌙 noite':'☀️ dia')+' no prompt')}
+
+/* ===== Render grátis no navegador: imagens + música -> vídeo (Canvas + MediaRecorder) =====
+   Não é vídeo gerado por IA: é um videoclipe de imagens com zoom/pan suave, transições, abertura,
+   legendas e logo. Grava em tempo real (dura o tempo da música). */
+let LASTV=null;
+const RDIM={'16:9':[1280,720],'9:16':[720,1280],'1:1':[720,720]};
+function loadImgCORS(url,ms){return new Promise(res=>{if(!url)return res(null);const im=new Image();im.crossOrigin='anonymous';let d=false;const f=v=>{if(!d){d=true;res(v)}};im.onload=()=>f(im);im.onerror=()=>f(null);setTimeout(()=>f(null),ms||90000);im.src=url})}
+function coverDraw(ctx,im,W,H,z,px,py){const r=Math.max(W/im.width,H/im.height)*z;const w=im.width*r,h=im.height*r;ctx.drawImage(im,(W-w)/2+px*(w-W)/2,(H-h)/2+py*(h-H)/2,w,h)}
+function wrapLines(ctx,text,maxW){const ws=String(text).split(' ');const out=[];let l='';ws.forEach(w=>{const n=l?l+' '+w:w;if(ctx.measureText(n).width>maxW&&l){out.push(l);l=w}else l=n});if(l)out.push(l);return out}
+async function renderCore(p,o){
+ const[W,H]=RDIM[p.format]||RDIM['16:9'];const prog=o.onProgress||function(){};
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return{ok:false,reason:'Seu navegador não suporta gravação de vídeo. Use Chrome ou Edge no computador.'};
+ const imgs=[];for(let i=0;i<p.scenes.length;i++){prog(0,'Carregando imagem '+(i+1)+' de '+p.scenes.length+'…');imgs.push(await loadImgCORS(p.scenes[i].img))}
+ let au=null,total=0;
+ if(o.audioFile){au=new Audio();au.src=URL.createObjectURL(o.audioFile);au.preload='auto';await new Promise(r=>{au.onloadedmetadata=r;au.onerror=r});total=isFinite(au.duration)?au.duration:0}
+ const lens=p.scenes.map(s=>Math.max(1,s.end-s.start));const base=lens.reduce((a,b)=>a+b,0);
+ if(!total)total=p.duration||base;const k=total/base;let acc=0;const T=lens.map(l=>{const x={a:acc,b:acc+l*k};acc=x.b;return x});
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
+ const stream=cv.captureStream(30);let actx=null;
+ if(au){actx=new(window.AudioContext||window.webkitAudioContext)();const src=actx.createMediaElementSource(au);const dst=actx.createMediaStreamDestination();src.connect(dst);dst.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr))}
+ const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+ const mime=types.find(x=>MediaRecorder.isTypeSupported(x))||'';
+ let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:{})}catch(e){return{ok:false,reason:'Não consegui iniciar a gravação neste navegador.'}}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const stopped=new Promise(r=>{rec.onstop=r});
+ const FADE=.6,sz=Math.round(Math.min(W,H)/16);
+ const scene=(t,j,al)=>{const s=p.scenes[j],im=imgs[j],x=T[j];const u=Math.min(1,Math.max(0,(t-x.a)/Math.max(.1,x.b-x.a)));ctx.globalAlpha=al;
+  if(im){coverDraw(ctx,im,W,H,1.04+.1*u,(j%2?1:-1)*(u-.5)*.8,((j%3)-1)*(u-.5)*.5)}
+  else{const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2d3a8c');g.addColorStop(1,'#9b6bff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='800 '+(H/8)+'px sans-serif';ctx.fillText('Cena '+s.n,W/2,H/2)}
+  ctx.globalAlpha=1};
+ const banner=(txt,sub,al)=>{ctx.globalAlpha=al;ctx.fillStyle='rgba(12,17,41,.62)';ctx.fillRect(0,H*.36,W,H*.28);ctx.textAlign='center';ctx.fillStyle='#ffc93c';ctx.font='800 '+(sz*1.7)+'px "Baloo 2",sans-serif';ctx.fillText(txt,W/2,H*.5);if(sub){ctx.fillStyle='#fff';ctx.font='700 '+sz*.8+'px Nunito,sans-serif';ctx.fillText(sub,W/2,H*.58)}ctx.globalAlpha=1};
+ const sub=txt=>{ctx.font='800 '+sz+'px Nunito,sans-serif';ctx.textAlign='center';const ls=wrapLines(ctx,txt,W*.86);const lh=sz*1.25;let y=H-lh*ls.length-H*.05;ls.forEach(l=>{ctx.lineWidth=sz/4;ctx.strokeStyle='#000';ctx.strokeText(l,W/2,y+lh*.8);ctx.fillStyle='#fff';ctx.fillText(l,W/2,y+lh*.8);y+=lh})};
+ const frame=t=>{ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);let i=T.findIndex(x=>t>=x.a&&t<x.b);if(i<0)i=T.length-1;
+  scene(t,i,1);if(i<T.length-1&&t>T[i].b-FADE)scene(t,i+1,Math.min(1,(t-(T[i].b-FADE))/FADE));
+  const sc=p.scenes[i];if(p.subs&&sc.lyric){const ls=sc.lyric.split(' / ');const u=(t-T[i].a)/Math.max(.1,T[i].b-T[i].a);sub(ls[Math.min(ls.length-1,Math.max(0,Math.floor(u*ls.length)))])}
+  if(p.titleCard&&t<3.5)banner(p.title,'',Math.min(1,(3.5-t)/.8));
+  if(p.logo&&t>total-3.5)banner('TUTUBOOM','Obrigado por assistir!',Math.min(1,(t-(total-3.5))/.8))};
+ rec.start(1000);const t0=performance.now();if(au){try{await au.play()}catch(e){rec.stop();return{ok:false,reason:'O navegador bloqueou o áudio. Clique em “Montar vídeo” de novo.'}}}
+ await new Promise(res=>{const loop=()=>{if(o.cancel&&o.cancel()){return res()}const t=au?au.currentTime:(performance.now()-t0)/1000;frame(Math.min(t,total-.001));prog(Math.min(1,t/total),'Gravando '+fmt(t)+' de '+fmt(total)+'… mantenha esta aba aberta');if(t>=total||(au&&au.ended))return res();requestAnimationFrame(loop)};loop()});
+ frame(total-.001);if(au)au.pause();rec.stop();await stopped;if(actx)try{actx.close()}catch(e){}
+ if(o.cancel&&o.cancel())return{ok:false,reason:'cancelado'};
+ const type=(rec.mimeType||mime||'video/webm').split(';')[0];const blob=new Blob(chunks,{type});
+ return{ok:true,data:URL.createObjectURL(blob),ext:type.includes('mp4')?'mp4':'webm',failed:imgs.filter(x=>!x).length}}
+let RCANCEL=false;
+async function renderVideo(b){const p=proj();if(!p||!p.scenes.length)return toast('Crie o storyboard primeiro');
+ const miss=p.scenes.filter(s=>!s.img).length;if(miss&&!confirm(miss+' cena(s) ainda sem imagem. Elas aparecerão como tela colorida. Continuar?'))return;
+ const f=($('#rfile')||{}).files&&$('#rfile').files[0];if(!f&&p.musicMode!=='nova'&&!confirm('Nenhuma música escolhida: o vídeo ficará sem áudio. Continuar?'))return;
+ b.disabled=true;RCANCEL=false;const bar=$('#rbar'),msg=$('#rmsg');
+ const r=await useAdapter('render',p,{audioFile:f,cancel:()=>RCANCEL,onProgress:(u,m)=>{if(bar)bar.style.width=Math.round(u*100)+'%';if(msg)msg.textContent=m}});
+ b.disabled=false;if(!r.ok){if(msg)msg.textContent=r.reason||'Não foi possível montar o vídeo.';return}
+ LASTV={pid:p.id,url:r.data,ext:r.ext};log(p,'Vídeo montado no navegador (.'+r.ext+')');save();if($('#rout'))$('#rout').innerHTML=videoOut(p);if(msg)msg.textContent='Pronto! '+(r.failed?r.failed+' cena(s) sem imagem.':'')}
+function videoOut(p){if(!LASTV||LASTV.pid!==p.id)return'';return `<video src="${LASTV.url}" controls style="width:100%;max-width:640px;border-radius:14px;margin-top:10px"></video><div class="row" style="margin-top:8px"><a class="btn g" download="tutuboom-${esc(p.title).replace(/[^\w-]+/g,'-')}.${LASTV.ext}" href="${LASTV.url}">Baixar vídeo (.${LASTV.ext})</a></div>`}
 async function genImg(i,b){const p=proj(),s=p.scenes[i];if(!s)return;if(s.img&&!confirm('Gerar uma nova imagem para a cena '+(i+1)+'?'))return;b&&(b.disabled=true);toast('Gerando imagem grátis da cena '+(i+1)+'… pode levar ~30s');if(s.img)s.seed=Math.floor(Math.random()*1e6);const r=await Adapters.imagem.run(p,s);b&&(b.disabled=false);if(!r.ok)return toast('Não consegui gerar agora (rede ou limite). Tente de novo em alguns segundos.');s.img=r.data;s.status='imagem pronta';log(p,'Imagem da cena '+(i+1)+' gerada de graça');save();render();toast('Imagem da cena '+(i+1)+' pronta!')}
 async function genAllImgs(b){const p=proj();if(!p.scenes.length)return;b.disabled=true;const pend=p.scenes.filter(s=>!s.img);if(!pend.length){b.disabled=false;return toast('Todas as cenas já têm imagem (use “Trocar imagem” para refazer uma)')}const antes=p.scenes.length-pend.length;let ok=0;
 for(let k=0;k<pend.length;k++){const s=pend[k];toast('Imagem grátis da cena '+s.n+' ('+(antes+k+1)+'/'+p.scenes.length+')… aguarde');const r=await Adapters.imagem.run(p,s);if(r.ok){s.img=r.data;ok++;save();render()}else{toast('Cena '+s.n+': falhou agora; seguindo para a próxima…')}if(k<pend.length-1)await new Promise(res=>setTimeout(res,4000))}
 b.disabled=false;log(p,ok+' imagens geradas de graça');render();toast(ok+' de '+pend.length+' imagens prontas!')}
 function prodView(p){const steps=['Letra aprovada','Música pronta','Storyboard criado','Custo aprovado','Imagens das cenas','Clipes animados','Montagem e render','Revisão de qualidade'];
 const imgOk=p.scenes.length>0&&p.scenes.every(s=>s.img);
-const done=[!!p.lyrics,p.musicMode==='nova'?false:!!(p.audioName||p.musicMode==='biblioteca'),p.scenes.length>0,p.approvedBudget,imgOk,false,false,false];
-return `<div class="note"><b>Custo mínimo:</b> letra, roteiro, storyboard e imagens das cenas são <b>grátis</b> e já funcionam aqui. Só clipes animados, música nova e render na nuvem exigem serviço pago (aba Integrações). Nada avança sem sua aprovação.</div>
-${steps.map((s,i)=>`<div class="row sp card" style="margin-bottom:8px;padding:12px"><span>${i+1}. ${s}</span><span class="tag ${done[i]?'ok':'pend'}">${done[i]?'pronto':i===4?'grátis — botão no Storyboard':i<4?'aguardando você':'integração paga pendente'}</span></div>`).join('')}
-<div class="card" style="margin:12px 0"><h3>Etapas de texto (IA grátis)</h3><p class="mu">Gera letra, roteiro, storyboard e detalhes das cenas em sequência, pulando o que já existe. Revise tudo depois.</p><button class="btn main" onclick="autoText(this)">Produzir etapas de texto</button></div><div class="row"><button class="btn" onclick="S.tab='Storyboard';render()">Gerar imagens das cenas (grátis)</button><button class="btn" disabled>Clipes animados, música nova e render: aguardando serviço pago</button></div>`}
+const done=[!!p.lyrics,p.musicMode==='nova'?false:!!(p.audioName||p.musicMode==='biblioteca'),p.scenes.length>0,p.approvedBudget,imgOk,false,!!(LASTV&&LASTV.pid===p.id),false];
+return `<div class="note"><b>Custo mínimo:</b> letra, roteiro, storyboard e imagens das cenas são <b>grátis</b> e já funcionam aqui. Só clipes animados por IA e música nova exigem serviço pago (aba Integrações). Nada avança sem sua aprovação.</div>
+${steps.map((s,i)=>`<div class="row sp card" style="margin-bottom:8px;padding:12px"><span>${i+1}. ${s}</span><span class="tag ${done[i]?'ok':'pend'}">${done[i]?'pronto':i===4?'grátis — botão no Storyboard':i===6?'grátis — monte abaixo':i<4?'aguardando você':'integração paga pendente'}</span></div>`).join('')}
+<div class="card" style="margin:12px 0"><h3>Etapas de texto (IA grátis)</h3><p class="mu">Gera letra, roteiro, storyboard e detalhes das cenas em sequência, pulando o que já existe. Revise tudo depois.</p><button class="btn main" onclick="autoText(this)">Produzir etapas de texto</button></div><div class="card" style="margin:12px 0"><h3>Montagem do vídeo (grátis, no seu navegador)</h3><p class="mu">Junta as imagens das cenas com a sua música, com zoom suave, transições, abertura, legendas e logo conforme escolhido. É um videoclipe de imagens com movimento de câmera, <b>não</b> vídeo animado por IA. Leva o tempo da música; mantenha esta aba aberta e visível (Chrome ou Edge no computador).</p><label for="rfile">Arquivo da música (MP3 ou WAV)${p.audioName?' — escolhida: '+esc(p.audioName):''}</label><input id="rfile" type="file" accept="audio/*"><div class="row" style="margin-top:10px"><button class="btn main" onclick="renderVideo(this)">Montar vídeo</button><button class="btn" onclick="RCANCEL=true">Cancelar</button></div><div class="bar" style="margin-top:10px"><i id="rbar" style="width:0%"></i></div><p id="rmsg" class="mu"></p><div id="rout">${videoOut(p)}</div></div>
+<div class="row"><button class="btn" onclick="S.tab='Storyboard';render()">Gerar imagens das cenas (grátis)</button><button class="btn" disabled>Clipes animados por IA e música nova: aguardando serviço pago</button></div>`}
 function costView(p){const c=cost(p);
 return `<div class="note">Valores por unidade são <b>estimativas editáveis</b> (aba Integrações), não preços oficiais. Nenhuma geração paga ocorre sem sua aprovação.</div>
 <div class="card tbl"><table><tr><td>Duração</td><td>${fmt(p.duration)}</td></tr><tr><td>Cenas</td><td>${c.n||'(crie o storyboard)'}</td></tr><tr><td>Imagens</td><td>${money(c.img)}</td></tr><tr><td>Animações</td><td>${money(c.vid)}</td></tr><tr><td>Renderização</td><td>${money(c.ren)}</td></tr><tr><td>Música</td><td>${money(c.mus)}</td></tr><tr><th>Total estimado</th><th style="color:var(--y)">${money(c.total)}</th></tr></table></div>
@@ -320,7 +372,7 @@ function svcList(){return [['Texto e roteiro (IA)','Letra, história e storyboar
 ['Geração de imagem','Imagens-base das cenas','ok','Grátis: Pollinations, sem chave e sem cadastro (geradas por URL)','testImg(this)'],
 ['Geração de música','Áudio da música nova','pend','Pendente: exige serviço pago. Enquanto isso, upload e biblioteca de músicas são grátis',''],
 ['Geração de vídeo (imagem para vídeo)','Clipes animados','pend','Pendente: exige créditos/pagamento no serviço escolhido',''],
-['Renderização (FFmpeg / worker)','Montagem final em MP4','pend','Grátis se você renderizar com FFmpeg na sua própria máquina; pago em worker de nuvem',''],
+['Renderização (montagem do vídeo)','Vídeo final com a música','ok','Grátis: montagem no seu navegador (imagens com zoom + música, em tempo real). Sai em MP4 ou WebM conforme o navegador',''],
 ['Armazenamento de arquivos','Supabase Storage','pend','Plano grátis do Supabase; conectar quando for salvar áudio e imagens','toast(\'Requer o backend conectado\')'],
 ['Banco de dados e login','Supabase Auth + Postgres',Store.mode==='conta'?'ok':'pend',Store.mode==='conta'?'Ativo: dados salvos na nuvem da sua conta':'Login ativo; a tabela studio_state ainda não respondeu (rode o SQL indicado)','testDb()']]}
 function intView(){const P=S.prices;return `<h1>Integrações</h1><div class="note"><b>Estratégia de custo mínimo:</b> textos e imagens já funcionam de graça, sem chave de API. Se um dia conectar serviços pagos, as chaves nunca ficam no navegador: ficam em Supabase Edge Functions. Só música nova, clipes animados e render na nuvem podem custar dinheiro.</div>
